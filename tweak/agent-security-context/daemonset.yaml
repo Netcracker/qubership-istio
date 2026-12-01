@@ -6,6 +6,10 @@
   false. Helm drops "<no value>" only from the final output, so it is dropped here before
   parsing.
 
+  With readOnlyRootFilesystem, install-cni also gets an emptyDir on /run, where legacy iptables
+  creates its lock file. It is mounted first: the image links /var/run to /run, so the host
+  directories mounted under /var/run end up inside it.
+
   A render that does not parse, or has no @CONTAINER@ container, fails, so an upstream rename
   cannot drop the hardening unnoticed. An empty $ds.kind (the resource scope excluded the
   chart) or an empty value returns the render unchanged.
@@ -27,6 +31,13 @@
 {{- end -}}
 {{- end -}}
 {{- $_ := set $container "securityContext" $sc -}}
+{{- if and (eq $container.name "install-cni") $sc.readOnlyRootFilesystem -}}
+{{- $spec := $ds.spec.template.spec -}}
+{{- $mount := dict "name" "run" "mountPath" "/run" -}}
+{{- $volume := dict "name" "run" "emptyDir" (dict "sizeLimit" "1Mi") -}}
+{{- $_ := set $container "volumeMounts" (prepend ($container.volumeMounts | default list) $mount) -}}
+{{- $_ := set $spec "volumes" (append ($spec.volumes | default list) $volume) -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- if not $found -}}

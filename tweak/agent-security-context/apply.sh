@@ -2,7 +2,8 @@
 # Puts containerSecurityContext on the main container of the cni and ztunnel DaemonSets:
 #   - wrap the current daemonset.yaml, the one tweak/node-inotify/ wrote, in a define
 #   - delete it, which would otherwise render a second DaemonSet
-#   - copy the replacement daemonset.yaml, which parses that render and sets the keys
+#   - copy the replacement daemonset.yaml, which parses that render, sets the keys and adds
+#     the emptyDir that install-cni needs with a read-only root filesystem
 # @CHART@ becomes the chart name, @CONTAINER@ the main container.
 set -euo pipefail
 
