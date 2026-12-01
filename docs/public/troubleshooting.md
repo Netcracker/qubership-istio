@@ -6,6 +6,7 @@ The following topics are covered in this chapter:
 * [Common problems](#common-problems)
   * [Pods do not start with `istio-cni` `Unauthorized`](#pods-do-not-start-with-istio-cni-unauthorized)
   * [Pods lose network after Istio is removed](#pods-lose-network-after-istio-is-removed)
+  * [Gateways answer 503 after Istio is reinstalled](#gateways-answer-503-after-istio-is-reinstalled)
   * [Istio resources are rejected by the validating webhook](#istio-resources-are-rejected-by-the-validating-webhook)
 <!-- TOC -->
 
@@ -61,6 +62,26 @@ kubectl rollout restart deployment,statefulset,daemonset -n <namespace>
 ```
 
 Recreate the pods that no controller owns.
+
+## Gateways answer 503 after Istio is reinstalled
+
+Gateways and waypoints that kept running while Istio was removed and installed again stop passing traffic. A gateway answers 503, and calls inside the mesh that go through a waypoint are reset. The ztunnel log shows why:
+
+```text
+tls handshake error: Custom { kind: InvalidData, error: AlertReceived(UnknownCA) }
+```
+
+Deleting the `istio-system` namespace deletes the `istio-ca-secret` Secret, so the new installation creates a new root CA. The gateways and waypoints trust the old one until their certificate renews, up to about 12 hours later.
+
+As a solution, restart every gateway and waypoint Deployment that istiod manages:
+
+```bash
+kubectl get deployments -A -l gateway.istio.io/managed \
+  -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' |
+  while read -r namespace name; do
+    kubectl rollout restart deployment "$name" -n "$namespace"
+  done
+```
 
 ## Istio resources are rejected by the validating webhook
 
