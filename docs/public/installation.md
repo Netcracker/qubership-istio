@@ -99,34 +99,23 @@ global:
 ```
 
 ### Container hardening
-Ambient needs root, added capabilities and `hostPath` volumes on its node agents, so they cannot meet every container hardening requirement. The chart sets what it safely can, and a hardening check lists the rest as exceptions.
+The chart hardens the main containers of the node agents:
 
-`cni.containerSecurityContext` and `ztunnel.containerSecurityContext` are put key by key on the `securityContext` of the main container of each agent. A key set to `null` keeps the upstream value.
+| Container | What the chart sets |
+|---|---|
+| `install-cni` | `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true` and an `emptyDir` on `/run`, where legacy iptables creates its lock file |
+| `istio-proxy` (`ztunnel`) | `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault` |
 
-| Container | Set by upstream or this chart | Added by `containerSecurityContext` |
-|---|---|---|
-| `install-cni` | `drop: ALL`, `seccompProfile: RuntimeDefault` | `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true` |
-| `istio-proxy` (`ztunnel`) | `drop: ALL`, `readOnlyRootFilesystem: true` | `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault` |
-| `node-inotify-tuning` | `allowPrivilegeEscalation: false`, `drop: ALL`, `readOnlyRootFilesystem: true`, `seccompProfile: RuntimeDefault` | nothing |
+A hardening check still reports what ambient cannot work without. It needs exceptions for:
 
-`allowPrivilegeEscalation: false` turns on `no_new_privs`, but `install-cni` and `istio-proxy` hold `SYS_ADMIN`, and [Kubernetes documents](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) that such a container can escalate privileges whatever the field says. For these two containers the real boundary is the added capabilities.
+| What stays | Why |
+|---|---|
+| Added capabilities: `SYS_ADMIN`, `NET_ADMIN` and `NET_RAW` in both agents, `SYS_PTRACE` and `DAC_OVERRIDE` in `install-cni` | The agents enter the network namespaces of pods. `install-cni` sets up the traffic redirection there and writes to directories of the node that belong to other users. `ztunnel` opens its sockets there |
+| Root in both agents | They need these capabilities, and Kubernetes [does not pass](https://github.com/kubernetes/enhancements/issues/2763) added capabilities to a process that is not root |
+| `hostPath` volumes in both agents | They hold the CNI plugin with its configuration, the network namespaces of pods and the sockets of the agents |
+| Root and the `/proc/sys/fs/inotify` volume in `node-inotify-tuning` | It raises the inotify limits of the node. Where they are already set, `global.nodeTuning.enabled: false` removes it, see [General parameters](#general-parameters) |
 
-With `readOnlyRootFilesystem: true`, `install-cni` also gets an `emptyDir` on `/run`. Legacy iptables creates its lock file, `/run/xtables.lock`, there. Without the volume, an agent on a node with legacy rules switches to nftables and leaves its old rules on the node, and with `FORCE_IPTABLES_BINARY: legacy` it does not start. To go back to a writable root filesystem without the volume, set `cni.containerSecurityContext.readOnlyRootFilesystem` to `false`.
-
-What stays, and why:
-
-| Container | Left as it is | Why |
-|---|---|---|
-| `install-cni` | Runs as root (`runAsUser: 0`) and adds `DAC_OVERRIDE` | It writes the plugin and its configuration to `/opt/cni/bin` and `/etc/cni/net.d` |
-| `install-cni` | Adds `SYS_ADMIN` and `SYS_PTRACE` | It opens the network namespace of a pod through `/proc` |
-| `install-cni` | Adds `NET_ADMIN` and `NET_RAW` | It sets up the traffic redirection rules |
-| `install-cni` | `hostPath` volumes `/opt/cni/bin`, `/etc/cni/net.d`, `/proc` (read only), `/var/run/netns`, `/var/run/istio-cni`, `/var/run/ztunnel` | The first two hold the plugin and its configuration, `/proc` and `/var/run/netns` give access to pod namespaces, `/var/run/istio-cni` is the socket between the plugin and the agent, and `/var/run/ztunnel` hands the namespace over to `ztunnel` |
-| `istio-proxy` (`ztunnel`) | Runs as root (`runAsUser: 0`) and adds `SYS_ADMIN` | It enters the network namespace of a pod with `setns` |
-| `istio-proxy` (`ztunnel`) | Adds `NET_ADMIN` and `NET_RAW` | It uses `TPROXY` |
-| `istio-proxy` (`ztunnel`) | `hostPath` volume `/var/run/ztunnel` | It receives the pod namespaces from `install-cni` |
-| `node-inotify-tuning` | Runs as root (`runAsUser: 0`), `hostPath` volume `/proc/sys/fs/inotify` | It writes the node's inotify limits, and the files belong to `root:root` |
-
-Set `global.nodeTuning.enabled` to `false` to remove `node-inotify-tuning` and its volume where the nodes already have the inotify limits, see [General parameters](#general-parameters).
+Both agents keep `SYS_ADMIN`, and with it [Kubernetes](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) treats privilege escalation as allowed, whatever `allowPrivilegeEscalation` says.
 
 ## OpenShift
 Supported versions: 4.19 to 4.22, the OpenShift releases built on the [supported Kubernetes versions](#kubernetes), from 1.32 in 4.19 to 1.35 in 4.22.
@@ -310,8 +299,6 @@ The values below are set by this chart; everything else keeps the vanilla defaul
 | `ztunnel.meshConfig.defaultConfig.proxyMetadata`                                                   | `ISTIO_META_DNS_CAPTURE: "true"`, `ISTIO_META_ROUTER_MODE: "sni-dnat"` | Proxy metadata the chart sets for ztunnel                                                                                                                                                                                                                                                                                                                |
 | `cni.excludeNamespaces`                                                                            | `kube-system`, and the chart adds the release namespace                | The CNI plugin lets pods of these namespaces through without asking the Kubernetes API. The chart always adds the release namespace to the list, so the pre-install hook starts even on a node where a stopped agent with this list left the plugin behind, see [Troubleshooting](troubleshooting.md#installation-hangs-on-the-pre-install-hook). A list set in the values replaces `kube-system`, so keep it |
 | `seccompProfile.type` on `global.proxy`, `cni`, `istiod`, and `istiod.gateways`                    | `RuntimeDefault`                                                       | Keeps the istiod and gateway pods admissible under `restricted`. No effect on the admission of `istio-cni-node` or `ztunnel`, which need `privileged` regardless                                                                                                                                                                                         |
-| `cni.containerSecurityContext`                                                                     | `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`      | Keys put on the `securityContext` of the `install-cni` container. A key set to `null` keeps the upstream value, see [Container hardening](#container-hardening) |
-| `ztunnel.containerSecurityContext`                                                                 | `allowPrivilegeEscalation: false`, `seccompProfile.type: RuntimeDefault` | Keys put on the `securityContext` of the `istio-proxy` container. A key set to `null` keeps the upstream value, see [Container hardening](#container-hardening) |
 | `resources` on `cni`, `istiod`, `ztunnel`                                                          | see [HWE](#hwe)                                                        | Requests and limits for the three components                                                                                                                                                                                                                                                                                                             |
 
 
