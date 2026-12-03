@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Adds a livenessProbe to the DaemonSets of the cni and ztunnel subcharts:
-#   - wrap the daemonset.yaml that node-inotify left in place in a define of its own, so
-#     the replacement can render it and parse the output, not patch it
+# Adds livenessProbe to the cni and ztunnel DaemonSets, which upstream gives a readiness
+# probe only. Runs after tweak/node-inotify, which has already replaced daemonset.yaml:
+#   - wrap that daemonset.yaml in a define, so its output can be parsed, not patched
 #   - delete the original, which would otherwise render a second DaemonSet
 #   - copy the replacement daemonset.yaml, keeping the upstream name and render order
-# This runs after tweak/node-inotify, which has already replaced daemonset.yaml. Its define
-# is named qubership.<chart>-daemonset-upstream, which is why the wrapper here has a
-# different name. @CHART@ becomes the chart name, as in node-inotify.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

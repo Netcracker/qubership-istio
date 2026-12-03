@@ -1,18 +1,17 @@
 {{/*
-  The upstream @CHART@ DaemonSet with a livenessProbe added to every container that has none.
-  The DaemonSet is rendered by the template node-inotify left in place and re-parsed, not
-  patched, so nothing is tied to an upstream line number.
+  The upstream @CHART@ DaemonSet with livenessProbe added to every container that has none.
+  The template node-inotify left in place is rendered and re-parsed rather than patched, so
+  nothing is tied to an upstream line number.
 
-  The probe only checks that the port the agent serves is open. It does not depend on
-  readiness: a node agent restarted because readiness failed drops the traffic of its node
-  for nothing.
-
-  A livenessProbe value of null leaves the containers as upstream renders them. An empty
-  render, which the resource scope produces when it excludes this DaemonSet, is returned
-  unchanged.
+  An empty livenessProbe value leaves the containers as upstream renders them, and so does an
+  empty render: the resource scope excluded the DaemonSet. A render that does not parse fails,
+  so an upstream change cannot drop the probe unnoticed.
 */}}
 {{- $rendered := include "qubership.@CHART@-daemonset-probe-upstream" . | replace "<no value>" "" -}}
 {{- $ds := fromYaml $rendered -}}
+{{- with $ds.Error -}}
+{{- fail (printf "tweak/node-liveness-probe: the upstream @CHART@ daemonset.yaml does not parse: %s" .) -}}
+{{- end -}}
 {{- if and $ds.kind $.Values.livenessProbe -}}
 {{- range $container := $ds.spec.template.spec.containers -}}
 {{- if not $container.livenessProbe -}}
