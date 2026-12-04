@@ -57,7 +57,7 @@ Ambient node agent shutting down - should stop cleanup? true
 
    The agents start and repair the nodes. Then remove Istio as described in [Uninstall](../installation.md#uninstall).
 
-   On a node that fails with `failed to createNewK8sClient`, start with this step: the hook pod cannot start there, and the installation waits for it.
+   On a node that fails with `failed to createNewK8sClient`, the hook pod cannot start, so install with the hook turned off from the start, or first repair the node as described in step 4.
 4. To repair a node without installing Istio, first remove the `istio-cni` entry from the `plugins` list of the CNI configuration in `/etc/cni/net.d`, and only then delete `/var/run/istio-cni/istio-cni-kubeconfig`. Never delete the kubeconfig alone: the node then refuses every pod, as described in [Logging](#logging). A node debug pod uses the host network, so it starts on such a node:
 
    ```bash
