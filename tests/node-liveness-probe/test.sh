@@ -6,8 +6,8 @@ set -euo pipefail
 #   - a liveness probe on the install-cni container of istio-cni-node and on the istio-proxy
 #     container of ztunnel, next to the upstream readiness probes, which stay as they are;
 #   - the node-inotify init container still runs in both DaemonSets;
-#   - null switches each probe off on its own, and a resource scope that leaves the
-#     DaemonSets out still renders nothing.
+#   - null switches each probe off on its own, another handler replaces tcpSocket, and a
+#     resource scope that leaves the DaemonSets out still renders nothing.
 
 RENDER_DIR="$(mktemp -d)"
 trap 'rm -rf "${RENDER_DIR}"' EXIT
@@ -59,7 +59,17 @@ render no-ztunnel-probe --set ztunnel.livenessProbe=null
 expect "ztunnel liveness probe with ztunnel.livenessProbe=null" "$(query no-ztunnel-probe ztunnel istio-proxy 'has("livenessProbe")')" "false"
 expect "cni liveness probe with ztunnel.livenessProbe=null" "$(query no-ztunnel-probe istio-cni-node install-cni '.livenessProbe.tcpSocket.port')" "8000"
 
-# --- 4. A scope without the DaemonSets still renders, without them ---
+# --- 4. Another handler replaces tcpSocket, and the timing stays ---
+render http-probes --set cni.livenessProbe.httpGet.path=/readyz --set cni.livenessProbe.httpGet.port=8000 \
+  --set ztunnel.livenessProbe.httpGet.path=/healthz/ready --set ztunnel.livenessProbe.httpGet.port=15021
+for agent in "istio-cni-node install-cni /readyz" "ztunnel istio-proxy /healthz/ready"; do
+  read -r ds container path <<< "${agent}"
+  expect "${ds} liveness handlers with httpGet" "$(query http-probes "${ds}" "${container}" '.livenessProbe | keys | map(select(. == "httpGet" or . == "tcpSocket")) | join(",")')" "httpGet"
+  expect "${ds} liveness path with httpGet" "$(query http-probes "${ds}" "${container}" '.livenessProbe.httpGet.path')" "${path}"
+  expect "${ds} liveness timing with httpGet" "$(query http-probes "${ds}" "${container}" '.livenessProbe.failureThreshold')" "5"
+done
+
+# --- 5. A scope without the DaemonSets still renders, without them ---
 render cluster-scope --set global.resourceScope=cluster
 expect "DaemonSets with resourceScope=cluster" "$(count cluster-scope)" "0"
 
