@@ -1,0 +1,18 @@
+{{/*
+  The cni DaemonSet with install-cni hardened. Its root filesystem is read-only, so legacy
+  iptables creates its lock file in an emptyDir on /run. That volume is mounted first: the image
+  links /var/run, where host directories are mounted, to /run.
+*/}}
+{{- $ds := include "qubership.cni-daemonset-unhardened" . | replace "<no value>" "" | fromYaml -}}
+{{- with $ds.Error -}}
+{{- fail (printf "tweak/agent-security-context: the cni daemonset.yaml does not parse: %s" .) -}}
+{{- end -}}
+{{- if $ds.kind -}}
+{{- $spec := $ds.spec.template.spec -}}
+{{- $main := index $spec.containers 0 -}}
+{{- $_ := set $main.securityContext "allowPrivilegeEscalation" false -}}
+{{- $_ := set $main.securityContext "readOnlyRootFilesystem" true -}}
+{{- $_ := set $main "volumeMounts" (prepend $main.volumeMounts (dict "name" "run" "mountPath" "/run")) -}}
+{{- $_ := set $spec "volumes" (append $spec.volumes (dict "name" "run" "emptyDir" (dict "sizeLimit" "1Mi"))) -}}
+{{ toYaml $ds }}
+{{- end -}}

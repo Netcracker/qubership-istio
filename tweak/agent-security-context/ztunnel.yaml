@@ -1,0 +1,14 @@
+{{/*
+  The ztunnel DaemonSet with istio-proxy hardened. Upstream sets allowPrivilegeEscalation: true
+  and no seccompProfile.
+*/}}
+{{- $ds := include "qubership.ztunnel-daemonset-unhardened" . | replace "<no value>" "" | fromYaml -}}
+{{- with $ds.Error -}}
+{{- fail (printf "tweak/agent-security-context: the ztunnel daemonset.yaml does not parse: %s" .) -}}
+{{- end -}}
+{{- if $ds.kind -}}
+{{- $main := index $ds.spec.template.spec.containers 0 -}}
+{{- $_ := set $main.securityContext "allowPrivilegeEscalation" false -}}
+{{- $_ := set $main.securityContext "seccompProfile" (dict "type" "RuntimeDefault") -}}
+{{ toYaml $ds }}
+{{- end -}}
