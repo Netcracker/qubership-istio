@@ -111,11 +111,11 @@ A hardening check still reports what ambient cannot work without. It needs excep
 | What stays | Why |
 |---|---|
 | Added capabilities: `SYS_ADMIN`, `NET_ADMIN` and `NET_RAW` in both agents, `SYS_PTRACE` and `DAC_OVERRIDE` in `install-cni` | The agents enter the network namespaces of pods. `install-cni` sets up the traffic redirection there and writes to directories of the node that belong to other users. `ztunnel` opens its sockets there |
-| Root in both agents | They need these capabilities, and Kubernetes [does not pass](https://github.com/kubernetes/enhancements/issues/2763) added capabilities to a process that is not root |
+| Root in both agents | They need these capabilities. A process that is not root gets none of them: Kubernetes puts added capabilities into the bounding set only, not into the [ambient set](https://github.com/kubernetes/enhancements/issues/2763). File capabilities do not help either, because `allowPrivilegeEscalation: false` sets `no_new_privs`, and the kernel then ignores them |
 | `hostPath` volumes in both agents | They hold the CNI plugin with its configuration, the network namespaces of pods and the sockets of the agents |
 | Root and the `/proc/sys/fs/inotify` volume in `node-inotify-tuning` | It raises the inotify limits of the node. Where they are already set, `global.nodeTuning.enabled: false` removes it, see [General parameters](#general-parameters) |
 
-Both agents keep `SYS_ADMIN`, and with it [Kubernetes](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) treats privilege escalation as allowed, whatever `allowPrivilegeEscalation` says.
+For privilege escalation, `allowPrivilegeEscalation: false` passes the check without closing the risk. It sets `no_new_privs` on the agent process, but the process still has `cap_sys_admin`, and with `SYS_ADMIN` [Kubernetes](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) treats privilege escalation as allowed.
 
 ## OpenShift
 Supported versions: 4.19 to 4.22, the OpenShift releases built on the [supported Kubernetes versions](#kubernetes), from 1.32 in 4.19 to 1.35 in 4.22.
