@@ -429,18 +429,33 @@ helm rollback qubership-istio <revision> -n istio-system
 # Uninstall
 Remove Istio in this order. Do not start by deleting the `istio-system` namespace or its pods: a CNI agent that stops while its DaemonSet still exists leaves its plugin on the node, and new pods stop starting there, see [Troubleshooting](troubleshooting.md#pods-do-not-start-with-istio-cni-unauthorized).
 
-1. Take every namespace out of the mesh. The pods leave the mesh within seconds, without a restart:
+1. Take every namespace and pod out of the mesh. The pods leave the mesh within seconds, without a restart:
 
    ```bash
    kubectl get namespaces -l istio.io/dataplane-mode=ambient
    kubectl label namespace <namespace> istio.io/dataplane-mode- istio.io/use-waypoint-
    ```
 
+   A pod labeled `istio.io/dataplane-mode=ambient` is in the mesh regardless of its namespace. Remove the label from the pod, and from the pod template of the Deployment, StatefulSet, or DaemonSet that runs it, or its new pods join the mesh again. A template change restarts the pods:
+
+   ```bash
+   kubectl get pods -A -l istio.io/dataplane-mode=ambient
+   kubectl label pod <pod> -n <namespace> istio.io/dataplane-mode-
+   kubectl patch <kind> <name> -n <namespace> --type=json \
+     -p '[{"op":"remove","path":"/spec/template/metadata/labels/istio.io~1dataplane-mode"}]'
+   ```
+
+   Go to the next step once this command prints nothing. A pod it lists still sends its traffic through `ztunnel`, and loses DNS and outbound connections when `ztunnel` stops:
+
+   ```bash
+   kubectl get pods -A -o jsonpath='{range .items[?(@.metadata.annotations.ambient\.istio\.io/redirection)]}{.metadata.namespace}{"\t"}{.metadata.name}{"\n"}{end}'
+   ```
+
 2. Remove the Istio gateways and waypoints. Redeploy the applications that run in Istio mode without it, or delete their `Gateway` resources of the `istio` and `istio-waypoint` classes. Those left running answer 503 once Istio is installed again, see [Troubleshooting](troubleshooting.md#gateways-answer-503-after-istio-is-reinstalled):
 
    ```bash
    kubectl get gateways.gateway.networking.k8s.io -A
-   kubectl delete gateway <name> -n <namespace>
+   kubectl delete gateways.gateway.networking.k8s.io <name> -n <namespace>
    ```
 
 3. Delete the DaemonSets and wait until their pods are gone. Each `istio-cni-node` agent removes the plugin from its node before it exits. A `ztunnel` pod takes up to 30 seconds to close its connections:
