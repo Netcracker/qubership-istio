@@ -36,7 +36,7 @@ global:
     # Empty means ghcr.io, unless a parent chart resolves one.
     # registry: ""
     repository: netcracker/qubership-docker-kubectl
-    tag: 0.0.9
+    tag: 0.0.12
     # Used instead of the tag when set.
     # digest: sha256:...
     # A whole reference, replacing everything above.
