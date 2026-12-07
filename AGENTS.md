@@ -59,12 +59,12 @@ rm -rf helm-templates/qubership-istio/charts helm-templates/qubership-istio/Char
 
 ## How to test
 
-Run from the repository root. Tools as in CI: Helm `v4.3.0`, `yq` (mikefarah v4), `ct` (chart-testing 2.8, needs `yamllint` and `yamale`), `docker`, `kind`, `kubectl`.
+Run from the repository root. Tools as in CI: Helm `v4.3.0`, `yq` (mikefarah v4), `docker`, `kind`, `kubectl`.
 
 | After you change | Run | Passes when |
 |---|---|---|
 | anything in `helm-templates/` or `tweak/` | assembly (previous section), then the template tests below | both commands exit 0 and the `tar \| grep` prints a line |
-| anything in `helm-templates/` | `ct lint` on a copy (below) | exit 0 |
+| anything in `helm-templates/` | `helm lint` on the assembled chart (below) | exit 0, ends with `0 chart(s) failed` |
 | `Dockerfile` | `docker build -f Dockerfile -t qubership-istio-transfer:test .` after assembly | exit 0 |
 | a `tests/` file | the changed test, as below | it prints `Tests passed: <name>` |
 
@@ -76,14 +76,15 @@ for t in platform-defaults istiod-labels-probe istiod-injector-webhook custom-re
 done
 ```
 
-Each test prints `Tests passed: <name>`, and the loop ends with `All tests passed`.
+Each test passes when `test-suite.sh` exits 0 and prints `Tests passed: <name>`. The line `All tests passed` is printed after every call, even when the name matches no test folder, so do not rely on it.
 
-`ct lint` runs `helm dependency build` itself and would erase the tweaks, so lint a copy, as CI does with `helm-templates-extracted`:
+Lint the assembled chart. `helm lint` does not download dependencies, so the tweaks stay in place:
 
 ```bash
-rm -rf .tmp/ct && mkdir -p .tmp/ct && cp -r helm-templates/qubership-istio .tmp/ct/
-ct lint --all --chart-dirs ./.tmp/ct/qubership-istio
+helm lint helm-templates/qubership-istio
 ```
+
+Do not use `ct lint --all --chart-dirs <chart directory>`, which CI runs on `helm-templates-extracted`. `--chart-dirs` takes the parent of the charts, so it finds no chart and prints `No chart changes detected.` with exit 0.
 
 Tests that need a cluster run on kind. The authoritative list is `.github/workflows/integration-test.yml`; the `functional` leg is:
 
@@ -109,7 +110,7 @@ Adding things:
 
 A change is ready when all of these hold:
 
-1. The assembly, the four template tests and `ct lint` from the previous section pass.
+1. The assembly, the four template tests and `helm lint` from the previous section pass.
 2. For a change that needs a cluster, the `functional` leg passes on kind.
 3. `git status --porcelain` lists only files you meant to change, with no `charts/`, `Chart.lock` or `effective-images.yaml`.
 4. For a changed parameter, `README.md` and `docs/public/installation.md` are updated.
