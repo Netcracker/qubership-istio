@@ -21,6 +21,14 @@ Pods on the node fail with:
 Failed to create pod sandbox: rpc error: code = Unknown desc = failed to setup network for sandbox "<id>": plugin type="istio-cni" name="istio-cni" failed (add): Unauthorized
 ```
 
+A node that also lost the kubeconfig, for example after a reboot, which empties `/var/run` and keeps `/etc/cni/net.d`, refuses every pod, those of the namespaces in `cni.excludeNamespaces` included:
+
+```text
+plugin type="istio-cni" name="istio-cni" failed (add): failed to createNewK8sClient: failed to setup client: stat /var/run/istio-cni/istio-cni-kubeconfig: no such file or directory
+```
+
+The plugin builds its Kubernetes client before it reads the exclusion list, so only the pods of the agent itself still start there.
+
 The last lines of the agent that left the plugin:
 
 ```text
@@ -48,7 +56,9 @@ Ambient node agent shutting down - should stop cleanup? true
    ```
 
    The agents start and repair the nodes. Then remove Istio as described in [Uninstall](../installation.md#uninstall).
-4. To repair a node without installing Istio, remove the `istio-cni` entry from the `plugins` list of the CNI configuration in `/etc/cni/net.d`, and delete `/var/run/istio-cni/istio-cni-kubeconfig`. A node debug pod uses the host network, so it starts on such a node:
+
+   On a node that fails with `failed to createNewK8sClient`, the hook pod cannot start, so install with the hook turned off from the start, or first repair the node as described in step 4.
+4. To repair a node without installing Istio, first remove the `istio-cni` entry from the `plugins` list of the CNI configuration in `/etc/cni/net.d`, and only then delete `/var/run/istio-cni/istio-cni-kubeconfig`. Never delete the kubeconfig alone: the node then refuses every pod, as described in [Logging](#logging). A node debug pod uses the host network, so it starts on such a node:
 
    ```bash
    kubectl debug node/<node> -it --image=<image>
@@ -75,3 +85,5 @@ kubectl rollout restart daemonset/istio-cni-node -n istio-system
 ```
 
 The list protects a node only if the agent that left the plugin there already had `istio-system` in its list. On a node left by an agent without it, the hook pod still fails, even when the new installation has the list. Install with the hook turned off, as described in [Installation hangs on the pre-install hook](../troubleshooting.md#installation-hangs-on-the-pre-install-hook), and the new agents repair the node.
+
+In short, `cni.excludeNamespaces` keeps the installation from deadlocking on the `istio-patch-pss` hook. It does not protect a node whose agent was killed while its DaemonSet still existed, and it protects nothing while no agent runs on the node: pods outside the list keep failing until an agent runs there again. On a node without the kubeconfig the list is not read at all.
