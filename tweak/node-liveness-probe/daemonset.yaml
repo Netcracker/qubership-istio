@@ -1,6 +1,6 @@
 {{/*
   The upstream @CHART@ DaemonSet with livenessProbe added to every container that has none.
-  The template node-inotify left in place is rendered and re-parsed rather than patched, so
+  The template the earlier tweaks left in place is rendered and re-parsed rather than patched, so
   nothing is tied to an upstream line number.
 
   An empty livenessProbe value leaves the containers as upstream renders them, and so does an
