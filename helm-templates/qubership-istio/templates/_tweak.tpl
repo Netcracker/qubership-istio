@@ -16,6 +16,16 @@
 {{- define "custom.kubectl.registry" -}}{{- end -}}
 
 {{/*
+  Stub definition for the default of global.nodeAgents.excludeControlPlane, used by
+  tweak/agent-node-affinity. Returns empty string, which means "do not exclude": the cni
+  and ztunnel agents run on every node, as upstream does. A value set in global wins over
+  it. The real implementation is expected to be provided by a higher-level parent chart
+  that overrides these definitions, and returns "true" to keep the agents off the
+  control-plane nodes by default.
+*/}}
+{{- define "custom.nodeAgents.excludeControlPlane" -}}{{- end -}}
+
+{{/*
   Return the kubectl image shared by the Pod Security Standards hook and the node
   tuning init container. Neither can run an Istio image: the ambient profile pulls
   distroless variants, which carry no shell.

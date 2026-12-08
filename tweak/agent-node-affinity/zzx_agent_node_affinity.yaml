@@ -1,0 +1,55 @@
+{{- /*
+  Keeps the node agent off the control-plane nodes when global.nodeAgents.excludeControlPlane
+  is true. The cni and ztunnel subcharts both get this file, so both DaemonSets follow
+  one rule: ztunnel without istio-cni, or istio-cni without ztunnel, leaves the pods of the
+  mesh on a node without a working data path.
+
+  The switch is global.nodeAgents.excludeControlPlane. When it is not set, a parent chart
+  decides through the custom.nodeAgents.excludeControlPlane template, the way it does for
+  custom.docker.registry. The value is compared as a string, because a deployer may pass
+  "true" instead of true.
+
+  Why node affinity, and not tolerations or a nodeSelector. The upstream DaemonSets tolerate
+  every taint, so a control-plane taint does not keep the agents off. Removing the
+  toleration, or adding a nodeSelector, stops the DaemonSet from scheduling to the node, but
+  the istio-cni agent that is running there then leaves the CNI plugin behind: it removes the
+  plugin on shutdown only when its DaemonSet is deleted, when the API server answers 401, or
+  when the required node affinity of the DaemonSet no longer matches the node
+  (ShouldStopCleanup in istio cni/pkg/nodeagent/server.go). The plugin that stays holds a
+  token that no longer works, and every new pod on the node fails with
+  "failed (add): Unauthorized". Node affinity is the one change the agent reads as "this node
+  is out for good", so it cleans up.
+
+  The expressions are added to every nodeSelectorTerm: terms are alternatives (OR), and the
+  expressions of one term all have to hold (AND). A term the user wrote keeps its own
+  expressions, and the rest of the affinity (preferred rules, pod affinity) is left alone.
+  Both labels are listed: control-plane is the current one, master is the one older clusters
+  still carry. A node that has neither label is not touched.
+
+  Helm renders templates in reverse lexical order. The zzx prefix places this one after
+  zzz_profile.yaml and zzy_descope_legacy.yaml, which lifts cni.cni.affinity to the top level,
+  and before daemonset.yaml, which reads .Values.affinity.
+*/ -}}
+{{- $flag := dig "nodeAgents" "excludeControlPlane" "" (.Values.global | default dict) -}}
+{{- if or (kindIs "invalid" $flag) (eq (toString $flag) "") -}}
+{{- $flag = include "custom.nodeAgents.excludeControlPlane" . -}}
+{{- end -}}
+{{- if eq (toString $flag | lower | trim) "true" -}}
+{{- $affinity := deepCopy (.Values.affinity | default dict) -}}
+{{- $nodeAffinity := $affinity.nodeAffinity | default dict -}}
+{{- $required := $nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution | default dict -}}
+{{- $terms := $required.nodeSelectorTerms | default (list (dict)) -}}
+{{- $rules := list
+      (dict "key" "node-role.kubernetes.io/control-plane" "operator" "DoesNotExist")
+      (dict "key" "node-role.kubernetes.io/master" "operator" "DoesNotExist") -}}
+{{- $newTerms := list -}}
+{{- range $terms -}}
+{{- $term := deepCopy . -}}
+{{- $_ := set $term "matchExpressions" (concat ($term.matchExpressions | default list) $rules) -}}
+{{- $newTerms = append $newTerms $term -}}
+{{- end -}}
+{{- $_ := set $required "nodeSelectorTerms" $newTerms -}}
+{{- $_ := set $nodeAffinity "requiredDuringSchedulingIgnoredDuringExecution" $required -}}
+{{- $_ := set $affinity "nodeAffinity" $nodeAffinity -}}
+{{- $_ := set .Values "affinity" $affinity -}}
+{{- end -}}
