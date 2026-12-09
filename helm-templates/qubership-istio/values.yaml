@@ -99,6 +99,18 @@ cni:
   excludeNamespaces:
     - kube-system
 
+  # The OpenShift profile sets provider: multus, which renders the NetworkAttachmentDefinition
+  # istio-cni, hardcoded into the default namespace. Multus reads it only for pods annotated
+  # k8s.v1.cni.cncf.io/networks: default/istio-cni, which only the sidecar injector adds, and this
+  # chart ships no injector (global.operatorManageWebhooks: true). Ambient pods are enrolled by
+  # the istio-cni agent without it. A GitOps project that does not allow the default namespace
+  # rejects the whole sync because of that one object.
+  # The key must stay nested: zzy_descope_legacy.yaml copies the profile's cni block over a flat
+  # cni.provider, the same trap as cniBinDir in tweak/gke-cni-bin-dir.
+  # Set it to multus to get the NetworkAttachmentDefinition back for sidecar mode.
+  cni:
+    provider: "default"
+
   # The upstream chart gives the install-cni container a readiness probe only;
   # tweak/node-liveness-probe/ adds this one. It checks that the agent listens on the
   # port of its readiness probe, without depending on readiness, so a node agent is not
