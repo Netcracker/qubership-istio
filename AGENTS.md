@@ -6,7 +6,7 @@ Guidance for AI coding agents working in `qubership-istio`: an umbrella Helm cha
 
 - `helm-templates/qubership-istio/`: the umbrella chart.
   - `Chart.yaml`: four upstream dependencies (`base`, `cni`, `istiod`, `ztunnel`), all on one version.
-  - `values.yaml`: our defaults. Upstream values go under the keys `base.*`, `cni.*`, `istiod.*`, `ztunnel.*`.
+  - `values.yaml`: our defaults. Upstream `global.*` stays under `global`; subchart values go under `base.*`, `cni.*`, `istiod.*`, `ztunnel.*`. Our own top-level keys: `MONITORING_ENABLED`, `monitoring`, `ENABLE_PRIVILEGED_PSS`, `patchPss` (and the commented `PAAS_PLATFORM`).
   - `templates/`: our own templates (`_tweak.tpl`, `_platform.tpl`, `PatchPss.yaml`, monitors, `Dashboard.yaml`).
   - `dashboards/`: Grafana dashboards adapted from upstream.
 - `tweak/`: `tweak.sh` plus one folder per patch (`<name>/apply.sh`). They patch the downloaded upstream subcharts.
@@ -22,7 +22,8 @@ Architecture and parameters are not repeated here: see [README.md](README.md) an
 These contracts must not break. If a change would break one, stop and ask a human before editing.
 
 - **Helm values.** Do not rename or remove a parameter listed in `README.md` (Key Configuration) or in `docs/public/installation.md` (parameter tables). A new parameter needs a default under which `helm template` output stays the same.
-- **Upstream values.** Keep passing them under `base.*`, `cni.*`, `istiod.*`, `ztunnel.*`. Do not add a prefix.
+- **Upstream values.** Keep `global.*` keys (`profile`, `hub`, `istioNamespace`, `proxy`, `kubectl`, `nodeTuning`) under `global`, and subchart values under `base.*`, `cni.*`, `istiod.*`, `ztunnel.*` (for example `base.base.validationFailurePolicy` and `istiod.base.validationFailurePolicy`). Do not add a prefix in this repository's `values.yaml`; only a parent chart that uses this chart as a subchart prefixes keys with `qubership-istio.` (see `README.md`).
+- **Registry stubs.** The empty `define "custom.docker.registry"` and `define "custom.kubectl.registry"` in `templates/_tweak.tpl` are intentional: the parent chart fills them. Do not remove or fill them.
 - **CRDs.** They come from the upstream `base` subchart. Do not add, copy or edit CRDs in this repository.
 - **Namespace.** The release installs only into `istio-system`, one instance per cluster. Do not add logic that assumes another namespace.
 - **Dependency versions.** Change all four `dependencies[].version` in `Chart.yaml` together. CI reads `dependencies[0].version` for the image tag, and renovate groups the four.
@@ -30,7 +31,7 @@ These contracts must not break. If a change would break one, stop and ask a huma
 
 ## Prohibited actions
 
-- Do not edit unpacked upstream subcharts or files inside `charts/*.tgz`. A change to upstream behaviour goes in `tweak/<name>/` (script `apply.sh` plus the template it copies) and is registered in `tweak/tweak.sh`.
+- Do not edit unpacked upstream subcharts or files inside `charts/*.tgz`. A change to upstream behaviour goes in `tweak/<name>/` (see "New tweak" below) and is registered in `tweak/tweak.sh`.
 - Do not run `helm dependency build` or `helm dependency update` after `tweak/tweak.sh`. They download vanilla subcharts again and erase every tweak.
 - Do not commit build outputs: `helm-templates/qubership-istio/charts/`, `effective-images.yaml`, `.tmp/`. `.gitignore` covers only `.tmp/`.
 - Do not change the pinned commit SHAs in `uses:` lines of workflows. Renovate updates them.
@@ -54,7 +55,13 @@ bash tweak/tweak.sh                                     # unpacks cni, istiod, z
 rm -rf helm-templates/qubership-istio/charts helm-templates/qubership-istio/effective-images.yaml .tmp
 ```
 
-- Check the tweaks are inside after assembly: `tar -tzf helm-templates/qubership-istio/charts/istiod-*.tgz | grep zzzz_tweak.yaml` must print one line.
+- Tweak check, after assembly. It covers every tweak, and passes when it prints no `missing` line:
+
+```bash
+(cd helm-templates/qubership-istio/charts && for e in cni:zzx_cni_exclude_release_namespace.yaml cni:zzx_gke_cni_bin_dir.yaml cni:_daemonset-upstream.tpl cni:zzzz_tweak.yaml istiod:zzzz_tweak.yaml istiod:zzzz_openshift_trusted_ztunnel.yaml istiod:_clusterrole-upstream.tpl istiod:istiod-webhook-rbac.yaml istiod:_service-upstream.tpl istiod:_deployment-upstream.tpl ztunnel:_daemonset-upstream.tpl ztunnel:zzzz_tweak.yaml; do
+  tar -tzf "${e%%:*}"-*.tgz | grep -q "/templates/${e#*:}\$" || echo "missing ${e}"; done)
+```
+
 - Dashboards in `helm-templates/qubership-istio/dashboards/` come from upstream `pilot-dashboard.gen.json` and `ztunnel-dashboard.gen.json` with three adaptations of ours. Before importing a new upstream version, read `agent-packages/istio-dashboard-adapter/.apm/skills/istio-dashboard-adapter/SKILL.md`. After the import, run `git diff helm-templates/qubership-istio/dashboards` and confirm the resource-limit overlays, the `cluster` variable and the removed `Injection` panel are still there.
 
 ## How to test
@@ -63,7 +70,7 @@ Run from the repository root. Tools as in CI: Helm `v4.3.0`, `yq` (mikefarah v4)
 
 | After you change | Run | Passes when |
 |---|---|---|
-| anything in `helm-templates/` or `tweak/` | assembly (previous section), then the template tests below | both commands exit 0 and the `tar \| grep` prints a line |
+| anything in `helm-templates/` or `tweak/` | assembly (previous section), then the template tests below | both commands exit 0 and the tweak check prints no `missing` line |
 | anything in `helm-templates/` | `helm lint` on the assembled chart (below) | exit 0, ends with `0 chart(s) failed` |
 | `Dockerfile` | `docker build -f Dockerfile -t qubership-istio-transfer:test .` after assembly | exit 0 |
 | a `tests/` file | the changed test, as below | it prints `Tests passed: <name>` |
@@ -84,7 +91,7 @@ Lint the assembled chart. `helm lint` does not download dependencies, so the twe
 helm lint helm-templates/qubership-istio
 ```
 
-Do not use `ct lint --all --chart-dirs <chart directory>`, which CI runs on `helm-templates-extracted`. `--chart-dirs` takes the parent of the charts, so it finds no chart and prints `No chart changes detected.` with exit 0.
+CI runs `ct lint --all --chart-dirs ./helm-templates-extracted/qubership-istio`, and that step is a false green. `--chart-dirs` must be the parent of the chart directories. Given the chart directory itself, `ct` looks one level down (`templates/`, `dashboards/`, `charts/*.tgz`), finds no `Chart.yaml`, prints `No chart changes detected.` and exits 0. Do not copy that call or count it as proof. By its documentation `ct lint` also runs `helm dependency build` unless `--skip-helm-dependencies` is set, which would download vanilla subcharts over the tweaked ones, so lint locally with `helm lint`.
 
 Tests that need a cluster run on kind. The authoritative list is `.github/workflows/integration-test.yml`; the `functional` leg is:
 
@@ -98,24 +105,26 @@ done
 kind delete cluster --name istio-test
 ```
 
-Keep that order: `cni-exclude-namespaces` and `patch-pss` change cluster state. The IPv6 and dual-stack legs (`tests/kind-ipv6.yaml`, `tests/kind-dual-stack.yaml`) need IPv6 in the Docker daemon; leave them to CI.
+Keep that order: `cni-exclude-namespaces` and `patch-pss` change cluster state. The `ipv4-stack` leg (`gateway-ip-family` on `tests/kind-ipv4.yaml`) runs the same commands with that test in place of the loop list. The `ipv6-stack` and `dual-stack` (`istio-dual-stack`) legs, on `tests/kind-ipv6.yaml` and `tests/kind-dual-stack.yaml`, need IPv6 in the Docker daemon; CI checks them.
 
 Adding things:
 
 - **New test.** Create `tests/<name>/test.sh` and make it executable (`chmod +x`), because `tests/test-suite.sh` runs it directly. `git ls-files -s tests/<name>/test.sh` must show mode `100755`. Add `<name>` to the template-test loop or to a matrix leg in `integration-test.yml`; a test that is not listed there never runs in CI.
-- **New tweak.** Create `tweak/<name>/apply.sh` taking the charts directory as `$1`, and add `bash "${SCRIPT_DIR}/<name>/apply.sh" "${CHARTS_DIR}"` to `tweak/tweak.sh` before the repack step.
+- **New tweak.** Create `tweak/<name>/apply.sh` taking the charts directory as `$1`, add `bash "${SCRIPT_DIR}/<name>/apply.sh" "${CHARTS_DIR}"` to `tweak/tweak.sh` before the repack step, and add its marker file to the tweak check. `tweak.sh` unpacks only `cni`, `istiod` and `ztunnel`; `base` stays packed, so no tweak can change it. Two kinds exist:
+  - Add a template (`custom-registry`, `gke-cni-bin-dir`, `openshift-trusted-ztunnel`, `cni-exclude-release-namespace`): `apply.sh` copies a file into `<chart>/templates/`. Helm renders in reverse lexical order, so the prefix places it around upstream `zzz_profile.yaml`: `zzzz_` renders before it, `zzx_` after it.
+  - Replace an upstream template (`istiod-liveness-probe`, `istiod-service-labels`, `istiod-rbac`, `node-inotify`): `apply.sh` wraps the upstream file in a `define` (`_<name>-upstream.tpl`), deletes the original and puts the replacement at the same path. If the original stays, the resource renders twice.
 - **New or changed parameter.** Update the tables in `README.md` and `docs/public/installation.md` in the same commit.
 
 ## Definition of done
 
 A change is ready when all of these hold:
 
-1. The assembly, the four template tests and `helm lint` from the previous section pass.
-2. For a change that needs a cluster, the `functional` leg passes on kind.
+1. The assembly, the tweak check, the four template tests and `helm lint` from the previous section pass.
+2. For a change that needs a cluster, the `functional` and `ipv4-stack` legs pass on kind. The `ipv6-stack` and `dual-stack` legs are checked in CI and must be green before the pull request leaves Draft.
 3. `git status --porcelain` lists only files you meant to change, with no `charts/` or `effective-images.yaml`.
 4. For a changed parameter, `README.md` and `docs/public/installation.md` are updated.
 5. The commit message is one line in Conventional Commits form without a scope: `fix: summary`, `docs: summary`.
-6. In the pull request, the `Build Artifacts` run (with the nested `Integration Test`) is green.
+6. In the pull request, the `Build Artifacts` run (with the nested `Integration Test`) is green. The run exists only when the change touches a path outside `paths-ignore` of `docker-publish.yml` (`docs/**`, `README.md`, `CONTRIBUTING.md`, `LICENSE`, `SECURITY.md`, `CODE-OF-CONDUCT.md`); `AGENTS.md` is not ignored. A change only in ignored paths has no run, and this item does not apply.
 
 ## Links
 
