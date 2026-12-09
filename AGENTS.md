@@ -55,10 +55,15 @@ bash tweak/tweak.sh                                     # unpacks cni, istiod, z
 rm -rf helm-templates/qubership-istio/charts helm-templates/qubership-istio/effective-images.yaml .tmp
 ```
 
-- Tweak check, after assembly. It covers every tweak, and passes when it prints no `missing` line:
+- Tweak check, after assembly. Every one of the ten tweaks in `tweak/tweak.sh` leaves at least one marker file in a package. The check passes when it prints no `missing` line. A file that is not on the list is not checked, so add the marker of a new tweak:
 
 ```bash
-(cd helm-templates/qubership-istio/charts && for e in cni:zzx_cni_exclude_release_namespace.yaml cni:zzx_gke_cni_bin_dir.yaml cni:_daemonset-upstream.tpl cni:zzzz_tweak.yaml istiod:zzzz_tweak.yaml istiod:zzzz_openshift_trusted_ztunnel.yaml istiod:_clusterrole-upstream.tpl istiod:istiod-webhook-rbac.yaml istiod:_service-upstream.tpl istiod:_deployment-upstream.tpl ztunnel:_daemonset-upstream.tpl ztunnel:zzzz_tweak.yaml; do
+(cd helm-templates/qubership-istio/charts && for e in \
+  cni:zzx_cni_exclude_release_namespace.yaml cni:zzx_gke_cni_bin_dir.yaml cni:zzzz_tweak.yaml \
+  cni:_daemonset-upstream.tpl cni:_daemonset-unhardened.tpl cni:_daemonset-probe-upstream.tpl \
+  ztunnel:zzzz_tweak.yaml ztunnel:_daemonset-upstream.tpl ztunnel:_daemonset-unhardened.tpl ztunnel:_daemonset-probe-upstream.tpl \
+  istiod:zzzz_tweak.yaml istiod:zzzz_openshift_trusted_ztunnel.yaml istiod:_clusterrole-upstream.tpl \
+  istiod:istiod-webhook-rbac.yaml istiod:_service-upstream.tpl istiod:_deployment-upstream.tpl; do
   tar -tzf "${e%%:*}"-*.tgz | grep -q "/templates/${e#*:}\$" || echo "missing ${e}"; done)
 ```
 
@@ -78,12 +83,12 @@ Run from the repository root. Tools as in CI: Helm `v4.3.0`, `yq` (mikefarah v4)
 Template tests render the chart and need no cluster. Run them on the assembled, tweaked chart:
 
 ```bash
-for t in platform-defaults istiod-labels-probe istiod-injector-webhook custom-registry; do
+for t in platform-defaults istiod-labels-probe istiod-injector-webhook custom-registry agent-security-context node-liveness-probe; do
   bash tests/test-suite.sh ./helm-templates/qubership-istio "$t"
 done
 ```
 
-Each test passes when `test-suite.sh` exits 0 and prints `Tests passed: <name>`. The line `All tests passed` is printed after every call, even when the name matches no test folder, so do not rely on it.
+CI runs the same six: the first five in one loop and `node-liveness-probe` as its own step, on the extracted chart. Each test passes when `test-suite.sh` exits 0 and prints `Tests passed: <name>`. The line `All tests passed` is printed after every call, even when the name matches no test folder, so do not rely on it.
 
 Lint the assembled chart. `helm lint` does not download dependencies, so the tweaks stay in place:
 
@@ -110,16 +115,17 @@ Keep that order: `cni-exclude-namespaces` and `patch-pss` change cluster state. 
 Adding things:
 
 - **New test.** Create `tests/<name>/test.sh` and make it executable (`chmod +x`), because `tests/test-suite.sh` runs it directly. `git ls-files -s tests/<name>/test.sh` must show mode `100755`. Add `<name>` to the template-test loop or to a matrix leg in `integration-test.yml`; a test that is not listed there never runs in CI.
-- **New tweak.** Create `tweak/<name>/apply.sh` taking the charts directory as `$1`, add `bash "${SCRIPT_DIR}/<name>/apply.sh" "${CHARTS_DIR}"` to `tweak/tweak.sh` before the repack step, and add its marker file to the tweak check. `tweak.sh` unpacks only `cni`, `istiod` and `ztunnel`; `base` stays packed, so no tweak can change it. Two kinds exist:
+- **New tweak.** Create `tweak/<name>/apply.sh` taking the charts directory as `$1`, add `bash "${SCRIPT_DIR}/<name>/apply.sh" "${CHARTS_DIR}"` to `tweak/tweak.sh` before the repack step, and add its marker file to the tweak check. `tweak.sh` unpacks only `cni`, `istiod` and `ztunnel`; `base` stays packed, so no tweak can change it. Two kinds exist, and the order of the replacing ones matters:
   - Add a template (`custom-registry`, `gke-cni-bin-dir`, `openshift-trusted-ztunnel`, `cni-exclude-release-namespace`): `apply.sh` copies a file into `<chart>/templates/`. Helm renders in reverse lexical order, so the prefix places it around upstream `zzz_profile.yaml`: `zzzz_` renders before it, `zzx_` after it.
-  - Replace an upstream template (`istiod-liveness-probe`, `istiod-service-labels`, `istiod-rbac`, `node-inotify`): `apply.sh` wraps the upstream file in a `define` (`_<name>-upstream.tpl`), deletes the original and puts the replacement at the same path. If the original stays, the resource renders twice.
+  - Replace an upstream template (`istiod-liveness-probe`, `istiod-service-labels`, `istiod-rbac`, `node-inotify`, `agent-security-context`, `node-liveness-probe`): `apply.sh` wraps the current file in a `define`, deletes the original and puts the replacement at the same path. If the original stays, the resource renders twice. The wrapper is named after the template, `_<template>-upstream.tpl` (`_service-upstream.tpl`, `_clusterrole-upstream.tpl`, `_deployment-upstream.tpl`, `_daemonset-upstream.tpl`), except `agent-security-context` (`_daemonset-unhardened.tpl`) and `node-liveness-probe` (`_daemonset-probe-upstream.tpl`).
+  - Order. Tweaks that replace `daemonset.yaml` of `cni` and `ztunnel` (`node-inotify`, `agent-security-context`, `node-liveness-probe`) stack: each wraps the file the previous one left. `node-liveness-probe` exits 1 unless an earlier tweak already replaced that file, so a new tweak that replaces a DaemonSet template goes before `node-liveness-probe` in `tweak.sh`, not only before the repack step.
 - **New or changed parameter.** Update the tables in `README.md` and `docs/public/installation.md` in the same commit.
 
 ## Definition of done
 
 A change is ready when all of these hold:
 
-1. The assembly, the tweak check, the four template tests and `helm lint` from the previous section pass.
+1. The assembly, the tweak check, the six template tests and `helm lint` from the previous section pass.
 2. For a change that needs a cluster, the `functional` and `ipv4-stack` legs pass on kind. The `ipv6-stack` and `dual-stack` legs are checked in CI and must be green before the pull request leaves Draft.
 3. `git status --porcelain` lists only files you meant to change, with no `charts/` or `effective-images.yaml`.
 4. For a changed parameter, `README.md` and `docs/public/installation.md` are updated.
