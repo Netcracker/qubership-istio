@@ -1,0 +1,31 @@
+{{/*
+  The upstream @CHART@ DaemonSet with livenessProbe added to every container that has none.
+  The template the earlier tweaks left in place is rendered and re-parsed rather than patched, so
+  nothing is tied to an upstream line number.
+
+  An empty livenessProbe value leaves the containers as upstream renders them, and so does an
+  empty render: the resource scope excluded the DaemonSet. A render that does not parse fails,
+  so an upstream change cannot drop the probe unnoticed.
+
+  Helm merges a value with the default tcpSocket, and a probe takes one handler, so another
+  handler in the value replaces tcpSocket.
+*/}}
+{{- $rendered := include "qubership.@CHART@-daemonset-probe-upstream" . | replace "<no value>" "" -}}
+{{- $ds := fromYaml $rendered -}}
+{{- with $ds.Error -}}
+{{- fail (printf "tweak/node-liveness-probe: the upstream @CHART@ daemonset.yaml does not parse: %s" .) -}}
+{{- end -}}
+{{- if and $ds.kind $.Values.livenessProbe -}}
+{{- $probe := deepCopy $.Values.livenessProbe -}}
+{{- if or $probe.httpGet $probe.exec $probe.grpc -}}
+{{- $_ := unset $probe "tcpSocket" -}}
+{{- end -}}
+{{- range $container := $ds.spec.template.spec.containers -}}
+{{- if not $container.livenessProbe -}}
+{{- $_ := set $container "livenessProbe" $probe -}}
+{{- end -}}
+{{- end -}}
+{{ toYaml $ds }}
+{{- else -}}
+{{ $rendered }}
+{{- end -}}

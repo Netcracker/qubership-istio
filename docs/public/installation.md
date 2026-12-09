@@ -98,6 +98,25 @@ global:
     registry: <registry>
 ```
 
+### Container hardening
+The chart hardens the main containers of the node agents:
+
+| Container | What the chart sets |
+|---|---|
+| `install-cni` | `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true` and an `emptyDir` on `/run`, where legacy iptables creates its lock file |
+| `istio-proxy` (`ztunnel`) | `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault` |
+
+A hardening check still reports what ambient cannot work without. It needs exceptions for:
+
+| What stays | Why |
+|---|---|
+| Added capabilities: `SYS_ADMIN`, `NET_ADMIN` and `NET_RAW` in both agents, `SYS_PTRACE` and `DAC_OVERRIDE` in `install-cni` | The agents enter the network namespaces of pods. `install-cni` sets up the traffic redirection there and writes to directories of the node that belong to other users. `ztunnel` opens its sockets there |
+| Root in both agents | They need these capabilities. A process that is not root gets none of them: Kubernetes puts added capabilities into the bounding set only, not into the [ambient set](https://github.com/kubernetes/enhancements/issues/2763). File capabilities do not help either, because `allowPrivilegeEscalation: false` sets `no_new_privs`, and the kernel then ignores them |
+| `hostPath` volumes in both agents | They hold the CNI plugin with its configuration, the network namespaces of pods and the sockets of the agents |
+| Root and the `/proc/sys/fs/inotify` volume in `node-inotify-tuning` | It raises the inotify limits of the node. Where they are already set, `global.nodeTuning.enabled: false` removes it, see [General parameters](#general-parameters) |
+
+For privilege escalation, `allowPrivilegeEscalation: false` passes the check without closing the risk. It sets `no_new_privs` on the agent process, but the process still has `cap_sys_admin`, and with `SYS_ADMIN` [Kubernetes](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) treats privilege escalation as allowed.
+
 ## OpenShift
 Supported versions: 4.19 to 4.22, the OpenShift releases built on the [supported Kubernetes versions](#kubernetes), from 1.32 in 4.19 to 1.35 in 4.22.
 
@@ -277,6 +296,8 @@ The values below are set by this chart; everything else keeps the vanilla defaul
 | `istiod.deploymentLabels`, `istiod.podLabels`                                                      | `name: istiod`, `app.kubernetes.io/component: controller`, `app.kubernetes.io/technology: go` | Labels on the istiod Deployment and its pods for deployment validators that require them. The pod selector does not use them |
 | `istiod.serviceLabels`                                                                             | `name: istiod`                                                         | Labels on the istiod Service. The vanilla chart has no such value; this chart adds it |
 | `istiod.livenessProbe`                                                                             | TCP check of port `8080`, 5 failures 10 s apart                        | Liveness probe of the `discovery` container, which the vanilla chart gives a readiness probe only. istiod opens port `8080` before it loads its configuration from the cluster, so a slow start does not trigger a restart. The vanilla chart has no such value; this chart adds it. `null` removes the probe |
+| `cni.livenessProbe`                                                                                | TCP check of port `8000`, 5 failures 10 s apart                        | Liveness probe of the `install-cni` container of `istio-cni-node`, which the vanilla chart gives a readiness probe only. It checks the port of the readiness probe, not readiness itself. The vanilla chart has no such value; this chart adds it. Another handler, such as `httpGet`, replaces the TCP check. `null` removes the probe |
+| `ztunnel.livenessProbe`                                                                            | TCP check of port `15021`, 5 failures 10 s apart                       | Liveness probe of the `istio-proxy` container of `ztunnel`, which the vanilla chart gives a readiness probe only. ztunnel answers on port `15021` while it waits for istiod, so a ztunnel that is not ready yet is not restarted. The vanilla chart has no such value; this chart adds it. Another handler, such as `httpGet`, replaces the TCP check. `null` removes the probe |
 | `ztunnel.meshConfig.defaultConfig.proxyMetadata`                                                   | `ISTIO_META_DNS_CAPTURE: "true"`, `ISTIO_META_ROUTER_MODE: "sni-dnat"` | Proxy metadata the chart sets for ztunnel                                                                                                                                                                                                                                                                                                                |
 | `cni.excludeNamespaces`                                                                            | `kube-system`, and the chart adds the release namespace                | The CNI plugin lets pods of these namespaces through without asking the Kubernetes API. The chart always adds the release namespace to the list, so the pre-install hook starts even on a node where a stopped agent with this list left the plugin behind, see [Troubleshooting](troubleshooting.md#installation-hangs-on-the-pre-install-hook). A list set in the values replaces `kube-system`, so keep it |
 | `seccompProfile.type` on `global.proxy`, `cni`, `istiod`, and `istiod.gateways`                    | `RuntimeDefault`                                                       | Keeps the istiod and gateway pods admissible under `restricted`. No effect on the admission of `istio-cni-node` or `ztunnel`, which need `privileged` regardless                                                                                                                                                                                         |
@@ -428,29 +449,72 @@ helm rollback qubership-istio <revision> -n istio-system
 ```
 
 # Uninstall
-Remove Istio in this order. Do not delete the `istio-system` namespace or force-delete its pods instead: the CNI agents then leave their plugin on the nodes, and new pods stop starting, see [Troubleshooting](troubleshooting.md#pods-do-not-start-with-istio-cni-unauthorized).
+Remove Istio in this order. Do not start by deleting the `istio-system` namespace or its pods: a CNI agent that stops while its DaemonSet still exists leaves its plugin on the node, and new pods stop starting there, see [Troubleshooting](troubleshooting.md#pods-do-not-start-with-istio-cni-unauthorized).
 
-1. Redeploy the applications that run in Istio mode without it.
-2. Remove the mesh labels from every enrolled namespace:
+1. Take every namespace and pod out of the mesh. The pods leave the mesh within seconds, without a restart:
 
    ```bash
    kubectl get namespaces -l istio.io/dataplane-mode=ambient
    kubectl label namespace <namespace> istio.io/dataplane-mode- istio.io/use-waypoint-
    ```
 
-   The pods leave the mesh within seconds, without a restart.
-3. Uninstall the release with the tool that installed it, together with its resources, for example `helm uninstall qubership-istio -n istio-system`.
-4. Wait until `istio-system` has no pods left:
+   A pod labeled `istio.io/dataplane-mode=ambient` is in the mesh regardless of its namespace. Remove the label from the pod, and from the pod template of the Deployment, StatefulSet, or DaemonSet that runs it, or its new pods join the mesh again. A template change restarts the pods:
 
    ```bash
-   kubectl get pods -n istio-system
+   kubectl get pods -A -l istio.io/dataplane-mode=ambient
+   kubectl label pod <pod> -n <namespace> istio.io/dataplane-mode-
+   kubectl patch <kind> <name> -n <namespace> --type=json \
+     -p '[{"op":"remove","path":"/spec/template/metadata/labels/istio.io~1dataplane-mode"}]'
    ```
 
-5. If Istio is not coming back, delete its CRDs and the namespace. Deleting the CRDs deletes every Istio resource in the cluster:
+   Go to the next step once this command prints nothing. A pod it lists still sends its traffic through `ztunnel`, and loses DNS and outbound connections when `ztunnel` stops:
+
+   ```bash
+   kubectl get pods -A -o jsonpath='{range .items[?(@.metadata.annotations.ambient\.istio\.io/redirection)]}{.metadata.namespace}{"\t"}{.metadata.name}{"\n"}{end}'
+   ```
+
+2. Remove the Istio gateways and waypoints. Redeploy the applications that run in Istio mode without it, or delete their `Gateway` resources of the `istio` and `istio-waypoint` classes. Those left running answer 503 once Istio is installed again, see [Troubleshooting](troubleshooting.md#gateways-answer-503-after-istio-is-reinstalled):
+
+   ```bash
+   kubectl get gateways.gateway.networking.k8s.io -A
+   kubectl delete gateways.gateway.networking.k8s.io <name> -n <namespace>
+   ```
+
+3. Delete the DaemonSets and wait until their pods are gone. Each `istio-cni-node` agent removes the plugin from its node before it exits. A `ztunnel` pod takes up to 30 seconds to close its connections:
+
+   ```bash
+   kubectl delete daemonset istio-cni-node ztunnel -n istio-system
+   kubectl wait --for=delete pod -l k8s-app=istio-cni-node -n istio-system --timeout=120s
+   kubectl wait --for=delete pod -l app=ztunnel -n istio-system --timeout=120s
+   ```
+
+   If Argo CD manages the release with self-heal turned on, first delete its Application with `--cascade=false`, or Argo CD creates the DaemonSets again.
+
+4. Remove the rest of the release with the tool that installed it, for example `helm uninstall qubership-istio -n istio-system`, which also removes the cluster-scoped objects. Without such a tool, delete the namespace and then the cluster-scoped objects by name. Delete the webhook configurations right after the namespace: while they point at the deleted `istiod`, every write of an Istio resource in the cluster fails:
+
+   ```bash
+   kubectl delete namespace istio-system
+   kubectl delete validatingwebhookconfiguration istio-validator-istio-system istiod-default-validator
+   kubectl delete mutatingwebhookconfiguration istio-sidecar-injector
+   kubectl delete clusterrole istio-cni istio-cni-ambient istio-cni-repair-role istio-reader-clusterrole-istio-system \
+     istiod-clusterrole-istio-system istiod-gateway-controller-istio-system istiod-webhook-rbac
+   kubectl delete clusterrolebinding istio-cni istio-cni-ambient istio-cni-repair-rolebinding istio-reader-clusterrole-istio-system \
+     istiod-clusterrole-istio-system istiod-gateway-controller-istio-system istiod-webhook-rbac
+   ```
+
+   These are the names of a release in `istio-system`. Another Istio installation in the cluster has webhook configurations with the same names that call its own namespace, so first list the ones that call `istio-system`:
+
+   ```bash
+   kubectl get validatingwebhookconfigurations,mutatingwebhookconfigurations \
+     -o jsonpath='{range .items[?(@.webhooks[0].clientConfig.service.namespace=="istio-system")]}{.kind}/{.metadata.name}{"\n"}{end}'
+   ```
+
+   Deleting the ClusterRoles and ClusterRoleBindings takes cluster administrator rights. Left in place, they bind only the service accounts of `istio-system`, which are gone with the namespace.
+
+5. If Istio is not coming back, delete its CRDs. This deletes every Istio resource in the cluster:
 
    ```bash
    kubectl get crd -o name | grep '\.istio\.io$' | xargs kubectl delete
-   kubectl delete namespace istio-system
    ```
 
 # See also
