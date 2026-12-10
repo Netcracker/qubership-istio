@@ -86,12 +86,12 @@ Run from the repository root. Tools as in CI: Helm `v4.3.0`, `yq` (mikefarah v4)
 Template tests render the chart and need no cluster. Run them on the assembled, tweaked chart:
 
 ```bash
-for t in platform-defaults istiod-labels-probe istiod-injector-webhook custom-registry agent-security-context node-liveness-probe; do
+for t in platform-defaults istiod-labels-probe istiod-injector-webhook custom-registry agent-security-context openshift-no-nad node-liveness-probe; do
   bash tests/test-suite.sh ./helm-templates/qubership-istio "$t"
 done
 ```
 
-CI runs the same six: the first five in one loop and `node-liveness-probe` as its own step, on the extracted chart. Each test passes when `test-suite.sh` exits 0 and prints `Tests passed: <name>`. The line `All tests passed` is printed after every call, even when the name matches no test folder, so do not rely on it.
+CI runs the same seven: the first six in one loop and `node-liveness-probe` as its own step, on the extracted chart. Each test passes when `test-suite.sh` exits 0 and prints `Tests passed: <name>`. The line `All tests passed` is printed after every call, even when the name matches no test folder, so do not rely on it.
 
 Lint the assembled chart. `helm lint` does not download dependencies, so the tweaks stay in place:
 
@@ -128,7 +128,7 @@ Adding things:
 
 A change is ready when all of these hold:
 
-1. The assembly, the tweak check, the six template tests and `helm lint` from the previous section pass.
+1. The assembly, the tweak check, the seven template tests and `helm lint` from the previous section pass.
 2. For a change that needs a cluster, the `functional` and `ipv4-stack` legs pass on kind. The `ipv6-stack` and `dual-stack` legs are checked in CI and must be green before the pull request leaves Draft.
 3. `git status --porcelain` lists only files you meant to change, with no `charts/` or `effective-images.yaml`.
 4. For a changed parameter, `README.md` and `docs/public/installation.md` are updated.
