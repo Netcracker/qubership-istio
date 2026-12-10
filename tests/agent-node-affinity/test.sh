@@ -3,8 +3,9 @@ set -euo pipefail
 
 # Renders the chart and checks what tweak/agent-node-affinity/ does to the node affinity of the
 # istio-cni-node and ztunnel DaemonSets: nothing by default, and with
-# global.nodeAgents.excludeControlPlane two DoesNotExist expressions in every node selector term,
-# whether the user wrote the affinity or not.
+# global.nodeAgents.excludeControlPlane two DoesNotExist expressions in every non-empty node
+# selector term, whether the user wrote the affinity or not. An empty term matches no node and
+# stays as it is.
 
 WORK="$(mktemp -d)"
 RENDER="${WORK}/render.yaml"
@@ -33,6 +34,17 @@ render() {
 # The matchExpressions of one node selector term, as "<key> <operator> <values>" joined by "; ".
 term() {
   pod_spec "$1" ".affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[$2].matchExpressions
+    | map(.key + \" \" + .operator + ((.values // []) | if length > 0 then \" \" + join(\",\") else \"\" end))
+    | join(\"; \")"
+}
+
+term_raw() {
+  pod_spec "$1" ".affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[$2] | tojson"
+}
+
+# The matchFields of one node selector term, as "<key> <operator> <values>" joined by "; ".
+term_fields() {
+  pod_spec "$1" ".affinity.nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution.nodeSelectorTerms[$2].matchFields
     | map(.key + \" \" + .operator + ((.values // []) | if length > 0 then \" \" + join(\",\") else \"\" end))
     | join(\"; \")"
 }
@@ -101,6 +113,45 @@ ztunnel:
               - {key: kubernetes.io/arch, operator: In, values: [arm64]}
 EOF
 
+# An empty term next to a term of the dedicated pool. The empty term matches no node, and has to
+# stay empty: with the expressions it would match every worker.
+cat > "${WORK}/empty-term.yaml" <<'EOF'
+cni:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - {}
+          - matchExpressions:
+              - {key: dedicated, operator: In, values: [mesh]}
+ztunnel:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - {}
+          - matchExpressions:
+              - {key: dedicated, operator: In, values: [mesh]}
+EOF
+
+# A term of matchFields only: its fields and the expressions all have to hold.
+cat > "${WORK}/fields-term.yaml" <<'EOF'
+cni:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchFields:
+              - {key: metadata.name, operator: In, values: [some-node]}
+ztunnel:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchFields:
+              - {key: metadata.name, operator: In, values: [some-node]}
+EOF
+
 # The same affinity under cni.cni, where an older deployment parameter put it.
 cat > "${WORK}/nested.yaml" <<'EOF'
 cni:
@@ -152,6 +203,20 @@ for ds in istio-cni-node ztunnel; do
   expect "two terms: terms of ${ds}" "$(term_count "${ds}")" "2"
   expect "two terms: first term of ${ds}" "$(term "${ds}" 0)" "${ARCH_AMD64}; ${CP}; ${MASTER}"
   expect "two terms: second term of ${ds}" "$(term "${ds}" 1)" "${ARCH_ARM64}; ${CP}; ${MASTER}"
+done
+
+render "${HELM_CHART_PATH}" -f "${WORK}/empty-term.yaml" --set global.nodeAgents.excludeControlPlane=true
+for ds in istio-cni-node ztunnel; do
+  expect "empty term: terms of ${ds}" "$(term_count "${ds}")" "2"
+  expect "empty term: first term of ${ds}" "$(term_raw "${ds}" 0)" "{}"
+  expect "empty term: second term of ${ds}" "$(term "${ds}" 1)" "dedicated In mesh; ${CP}; ${MASTER}"
+done
+
+render "${HELM_CHART_PATH}" -f "${WORK}/fields-term.yaml" --set global.nodeAgents.excludeControlPlane=true
+for ds in istio-cni-node ztunnel; do
+  expect "fields term: terms of ${ds}" "$(term_count "${ds}")" "1"
+  expect "fields term: fields of ${ds}" "$(term_fields "${ds}" 0)" "metadata.name In some-node"
+  expect "fields term: expressions of ${ds}" "$(term "${ds}" 0)" "${CP}; ${MASTER}"
 done
 
 # --- 5. The switch off leaves the affinity of the user as it is ---

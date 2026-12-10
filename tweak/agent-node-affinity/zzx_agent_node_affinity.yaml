@@ -20,9 +20,15 @@
   "failed (add): Unauthorized". Node affinity is the one change the agent reads as "this node
   is out for good", so it cleans up.
 
-  The expressions are added to every nodeSelectorTerm: terms are alternatives (OR), and the
-  expressions of one term all have to hold (AND). A term the user wrote keeps its own
-  expressions, and the rest of the affinity (preferred rules, pod affinity) is left alone.
+  The expressions are added to every non-empty nodeSelectorTerm: terms are alternatives (OR),
+  and the expressions and fields of one term all have to hold (AND). A term the user wrote
+  keeps its own expressions and fields, and a term with only matchFields gets the expressions
+  next to them. An empty term (no matchExpressions and no matchFields) is left as it is:
+  Kubernetes matches no node with it, and adding the expressions would turn it into "every
+  node without the control-plane labels", which lets the agents run anywhere. The template
+  makes a term of its own, with the two expressions, only when the user set no term at all
+  (no affinity, no required rule, or an empty nodeSelectorTerms). The rest of the affinity
+  (preferred rules, pod affinity) is left alone.
   Both labels are listed: control-plane is the current one, master is the one older clusters
   still carry. A node that has neither label is not touched.
 
@@ -38,15 +44,21 @@
 {{- $affinity := deepCopy (.Values.affinity | default dict) -}}
 {{- $nodeAffinity := $affinity.nodeAffinity | default dict -}}
 {{- $required := $nodeAffinity.requiredDuringSchedulingIgnoredDuringExecution | default dict -}}
-{{- $terms := $required.nodeSelectorTerms | default (list (dict)) -}}
+{{- $terms := $required.nodeSelectorTerms | default list -}}
 {{- $rules := list
       (dict "key" "node-role.kubernetes.io/control-plane" "operator" "DoesNotExist")
       (dict "key" "node-role.kubernetes.io/master" "operator" "DoesNotExist") -}}
 {{- $newTerms := list -}}
+{{- if not $terms -}}
+{{- $newTerms = list (dict "matchExpressions" $rules) -}}
+{{- else -}}
 {{- range $terms -}}
-{{- $term := deepCopy . -}}
+{{- $term := deepCopy (. | default dict) -}}
+{{- if or $term.matchExpressions $term.matchFields -}}
 {{- $_ := set $term "matchExpressions" (concat ($term.matchExpressions | default list) $rules) -}}
+{{- end -}}
 {{- $newTerms = append $newTerms $term -}}
+{{- end -}}
 {{- end -}}
 {{- $_ := set $required "nodeSelectorTerms" $newTerms -}}
 {{- $_ := set $nodeAffinity "requiredDuringSchedulingIgnoredDuringExecution" $required -}}

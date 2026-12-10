@@ -274,7 +274,7 @@ global:
     excludeControlPlane: true
 ```
 
-The chart adds a required node affinity to both DaemonSets: `node-role.kubernetes.io/control-plane` and `node-role.kubernetes.io/master` must not exist on the node. A node that has neither label is not affected. A node affinity you set in `cni.affinity` or `ztunnel.affinity` is kept: the two expressions are added to each of its node selector terms, and the rest of the affinity stays as it is. The tolerations are not changed.
+The chart adds a required node affinity to both DaemonSets: `node-role.kubernetes.io/control-plane` and `node-role.kubernetes.io/master` must not exist on the node. A node that has neither label is not affected. A node affinity you set in `cni.affinity` or `ztunnel.affinity` is kept: the two expressions are added to each of its non-empty node selector terms, the ones with `matchExpressions` or `matchFields`. An empty term matches no node and stays as it is. When you set no term at all, the chart creates one with the two expressions. The rest of the affinity stays as it is. The tolerations are not changed.
 
 Both agents get the same rule. A node with `istio-cni-node` and without `ztunnel` would redirect the traffic of its mesh pods to a `ztunnel` that is not there.
 
