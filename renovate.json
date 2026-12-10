@@ -15,6 +15,24 @@
       "depNameTemplate": "istiod",
       "datasourceTemplate": "helm",
       "registryUrlTemplate": "https://blob.istio.io/istio-release/charts"
+    },
+    {
+      "customType": "regex",
+      "description": "Keep the qubership-docker-kubectl tag in the chart values up to date",
+      "managerFilePatterns": ["/^helm-templates/qubership-istio/values\\.yaml$/"],
+      "matchStrings": ["repository:\\s*netcracker/qubership-docker-kubectl\\s*\\n\\s*tag:\\s*(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s*\\n"],
+      "depNameTemplate": "qubership-docker-kubectl",
+      "packageNameTemplate": "ghcr.io/netcracker/qubership-docker-kubectl",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Keep the default of global.kubectl.tag in the installation docs on the chart value",
+      "managerFilePatterns": ["/^docs/public/installation\\.md$/"],
+      "matchStrings": ["\\|\\s*global\\.kubectl\\.tag\\s*\\|[^|\\n]*\\|[^|\\n]*\\|\\s*`(?<currentValue>\\d+\\.\\d+\\.\\d+)`"],
+      "depNameTemplate": "qubership-docker-kubectl",
+      "packageNameTemplate": "ghcr.io/netcracker/qubership-docker-kubectl",
+      "datasourceTemplate": "docker"
     }
   ],
   "packageRules": [
@@ -22,6 +40,13 @@
       "matchDatasources": ["helm"],
       "matchPackageNames": ["base", "cni", "istiod", "ztunnel"],
       "groupName": "istio chart updates",
+      "automerge": false,
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
+    },
+    {
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/netcracker/qubership-docker-kubectl"],
+      "groupName": "qubership-docker-kubectl",
       "automerge": false,
       "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
     }
