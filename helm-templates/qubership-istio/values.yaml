@@ -107,7 +107,7 @@ cni:
   # rejects the whole sync because of that one object.
   # The key must stay nested: zzy_descope_legacy.yaml copies the profile's cni block over a flat
   # cni.provider, the same trap as cniBinDir in tweak/gke-cni-bin-dir.
-  # Set it to multus to get the NetworkAttachmentDefinition back for sidecar mode.
+  # Setting it to multus renders the NetworkAttachmentDefinition again.
   cni:
     provider: "default"
 

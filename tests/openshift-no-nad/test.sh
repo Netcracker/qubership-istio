@@ -7,7 +7,7 @@ set -euo pipefail
 #   - the same render keeps the OpenShift paths of the cni agent: /etc/cni/multus/net.d, /var/lib/cni/bin
 #     and chained: false;
 #   - cni.cni.provider=multus brings the single NetworkAttachmentDefinition back, in default,
-#     which shows that this test sees it and that the way the documentation gives works;
+#     which shows that this test sees the object and that the nested key controls it;
 #   - no platform keeps the upstream defaults and renders no NetworkAttachmentDefinition either.
 
 RENDER_DIR="$(mktemp -d)"
@@ -53,7 +53,7 @@ expect "PAAS_PLATFORM=OPENSHIFT CNI config file name" "$(cni_config paas-openshi
 render openshift --set global.platform=openshift
 expect "global.platform=openshift NetworkAttachmentDefinition count" "$(nad_count openshift)" "0"
 
-# --- 3. cni.cni.provider=multus: the way back for sidecar mode ---
+# --- 3. cni.cni.provider=multus: the NetworkAttachmentDefinition is rendered again ---
 render openshift-multus --set PAAS_PLATFORM=OPENSHIFT --set cni.cni.provider=multus
 expect "cni.cni.provider=multus NetworkAttachmentDefinition count" "$(nad_count openshift-multus)" "1"
 expect "cni.cni.provider=multus NetworkAttachmentDefinition namespace" "$(nad_namespaces openshift-multus)" "default"
