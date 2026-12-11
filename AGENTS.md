@@ -62,7 +62,7 @@ Read [tweak/README.md](tweak/README.md) before you add or change a tweak. In sho
 
 - Two kinds exist: add a template whose name starts with `zzzz_` or `zzx_`, or replace an upstream template by wrapping it in a `define`, deleting the original and putting the replacement at the same path.
 - Register `tweak/<name>/apply.sh` in `tweak/tweak.sh`, and add a test for it (see "How to test").
-- A tweak that replaces a DaemonSet template goes before `node-liveness-probe` in `tweak.sh`, which exits 1 otherwise.
+- A tweak that replaces a DaemonSet template goes before `node-liveness-probe` in `tweak.sh`; the order of the existing ones is in `tweak/README.md`.
 
 ## How to test
 
@@ -76,7 +76,7 @@ done
 
 CI runs the same seven on the extracted chart. A test passes when `test-suite.sh` exits 0 and prints `Tests passed: <name>`. The line `All tests passed` is printed after every call, even when the name matches no test folder, so do not rely on it.
 
-Lint with `helm lint`, which downloads nothing and leaves the tweaks in place. CI also runs `ct lint --all --chart-dirs ./helm-templates-extracted/qubership-istio`, but it lints nothing: `--chart-dirs` takes the parent of the chart directories, so `ct` finds no `Chart.yaml` and exits 0. Do not copy that call or count it as proof.
+Lint with `helm lint`, which downloads nothing and leaves the tweaks in place. CI also runs `ct lint --all --chart-dirs ./helm-templates-extracted/qubership-istio`, but it lints nothing: the path is the chart directory itself, while `--chart-dirs` expects its parent, so `ct` finds no `Chart.yaml` one level down and exits 0. Do not copy that call or count it as proof.
 
 Tests that need a cluster run on kind. The authoritative list is `.github/workflows/integration-test.yml`; the `functional` leg is:
 
