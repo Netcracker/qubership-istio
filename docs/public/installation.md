@@ -254,7 +254,6 @@ Every parameter on this page, the Istio ones included, is a top-level key of the
 | global.nodeTuning.enabled                  | boolean | no        | `true`                                                                         | Run an init container in the `cni` and `ztunnel` DaemonSets that raises the node inotify limits before the agent starts. Set it to `false` where the platform already tunes these limits, through `/etc/sysctl.d` or a `Tuned` profile                                                                                                              |
 | global.nodeTuning.inotify.maxUserInstances | integer | no        | `8192`                                                                         | Target value for `fs.inotify.max_user_instances`. The kernel default of 128 is a per-UID budget shared with kubelet and containerd, and the agents fail to start with `Too many open files` once it runs out                                                                                                                                        |
 | global.nodeTuning.inotify.maxUserWatches   | integer | no        | `65536`                                                                        | Target value for `fs.inotify.max_user_watches`                                                                                                                                                                                                                                                                                                      |
-| global.nodeAgents.excludeControlPlane      | boolean | no        | `false`, unless a parent chart sets another default                            | Keep `istio-cni-node` and `ztunnel` off the nodes that carry the label `node-role.kubernetes.io/control-plane` or `node-role.kubernetes.io/master`. Read [Control-plane nodes](#control-plane-nodes) before turning it on. A deployer may pass `"true"` as a string                                                                                   |
 
 The init container writes to `/proc/sys/fs/inotify` through a `hostPath` mount, so it runs as root
 on the node. The `privileged` policy this distribution already requires on `istio-system` covers that.
@@ -262,63 +261,6 @@ on the node. The `privileged` policy this distribution already requires on `isti
 A limit is raised only when the node sits below the target, so a node tuned higher keeps its own
 value. The container never fails the pod. Neither DaemonSet sets `updateStrategy`, so both roll at
 the Kubernetes default of `maxSurge: 0`: a pod that cannot start leaves the node without its agent.
-
-## Control-plane nodes
-By default `istio-cni-node` and `ztunnel` run on every node, control-plane nodes included: the upstream DaemonSets tolerate every taint. Where the workloads of the mesh do not run on the control-plane nodes, the agents there serve nothing, and `istio-cni-node` is a privileged pod with host paths on the nodes that run etcd and the API server.
-
-`global.nodeAgents.excludeControlPlane: true` keeps both agents off those nodes:
-
-```yaml
-global:
-  nodeAgents:
-    excludeControlPlane: true
-```
-
-The chart adds a required node affinity to both DaemonSets: `node-role.kubernetes.io/control-plane` and `node-role.kubernetes.io/master` must not exist on the node. A node that has neither label is not affected. A node affinity you set in `cni.affinity` or `ztunnel.affinity` is kept: the two expressions are added to each of its non-empty node selector terms, the ones with `matchExpressions` or `matchFields`. An empty term matches no node and stays as it is. When you set no term at all, the chart creates one with the two expressions. The rest of the affinity stays as it is. The tolerations are not changed.
-
-Both agents get the same rule. A node with `istio-cni-node` and without `ztunnel` would redirect the traffic of its mesh pods to a `ztunnel` that is not there.
-
-Why the node affinity, and not the tolerations or a `nodeSelector`: the `istio-cni-node` agent removes its CNI plugin from the node on shutdown only when the node no longer matches the required node affinity of its DaemonSet, when the DaemonSet is deleted, or when the API server rejects its token. After a change of tolerations or of a `nodeSelector` the agent leaves the plugin behind, its token stops working, and every new pod on the node fails with `failed (add): Unauthorized`, see [Troubleshooting](troubleshooting-scenarios/cni_plugin_left_on_node.md).
-
-### When not to turn it on
-* **Control-plane nodes run workloads**: single-node, compact and kind clusters, k3s, compact OpenShift. With the switch on, no agent is left on the node that runs them, the DaemonSets want to run on 0 nodes, and `kubectl rollout status` still succeeds.
-* **A pod of the mesh runs on a control-plane node.** When `ztunnel` leaves, such a pod loses its network and DNS. A pod that starts there later runs outside the mesh without mTLS and policies, and nothing reports an error.
-
-Check before you turn it on. The command prints the pods that are in the mesh and run on a control-plane node, and has to print nothing:
-
-```bash
-for node in $( { kubectl get nodes -l node-role.kubernetes.io/control-plane -o name; \
-                 kubectl get nodes -l node-role.kubernetes.io/master -o name; } | sort -u ); do
-  kubectl get pods -A --field-selector "spec.nodeName=${node#node/}" \
-    -o jsonpath='{range .items[?(@.metadata.annotations.ambient\.istio\.io/redirection)]}{.metadata.namespace}{"\t"}{.metadata.name}{"\n"}{end}'
-done
-```
-
-If it lists pods, move them to other nodes first, or leave the switch off.
-
-A distribution that wraps this chart can turn the switch on by default, through the `custom.nodeAgents.excludeControlPlane` template. A value set in `global.nodeAgents.excludeControlPlane` takes precedence, so `false` turns it off on the clusters where the control-plane nodes run workloads.
-
-### Install, upgrade and rollback
-* **Install.** The agents are never created on the control-plane nodes, and no plugin appears there.
-* **Upgrade of an installed release.** The DaemonSet controller removes the agent pods from the control-plane nodes at once, without a rolling update. Each `istio-cni-node` agent reads the new affinity, logs `will not schedule to Node <node> due to NodeAffinity rules, shutting down normally`, removes the plugin from the CNI configuration of its node, and deletes its kubeconfig and binary. The pod template of both DaemonSets changes, so the agents on the other nodes roll as in any upgrade that changes the template.
-* **Rollback.** Turn the switch off, or install the previous release. The agents return to the control-plane nodes and write the plugin with a new token.
-
-Check after the switch is on:
-
-```bash
-kubectl get daemonset istio-cni-node ztunnel -n istio-system
-kubectl get pods -n istio-system -l 'k8s-app=istio-cni-node' -o wide
-kubectl get pods -n istio-system -l app=ztunnel -o wide
-```
-
-`DESIRED` equals the number of nodes without the control-plane labels, and no agent pod is on a control-plane node. The plugin is gone from such a node when this prints nothing and `/var/run/istio-cni/` holds no `istio-cni-kubeconfig`:
-
-```bash
-kubectl debug node/<control-plane node> -it --image=<image>
-chroot /host
-grep -l istio-cni /etc/cni/net.d/*
-ls /var/run/istio-cni/
-```
 
 ## Istio parameters
 Every value of the vanilla Istio charts `base`, `cni`, `istiod`, and `ztunnel` can be set under the top-level key of the same name. Read the full list from the pinned chart itself, so the version always matches the one this distribution ships:
@@ -362,6 +304,72 @@ The values below are set by this chart; everything else keeps the vanilla defaul
 | `seccompProfile.type` on `global.proxy`, `cni`, `istiod`, and `istiod.gateways`                    | `RuntimeDefault`                                                       | Keeps the istiod and gateway pods admissible under `restricted`. No effect on the admission of `istio-cni-node` or `ztunnel`, which need `privileged` regardless                                                                                                                                                                                         |
 | `resources` on `cni`, `istiod`, `ztunnel`                                                          | see [HWE](#hwe)                                                        | Requests and limits for the three components                                                                                                                                                                                                                                                                                                             |
 
+
+### Keep the node agents off control-plane nodes
+By default `istio-cni-node` and `ztunnel` run on every node, control-plane nodes included, because the upstream DaemonSets tolerate any taint. Where no pod of the mesh runs on the control-plane nodes, the agents there serve nothing, and `istio-cni-node` is a privileged pod with host paths on the nodes that run etcd and the API server.
+
+To keep them off, give both agents the same required node affinity:
+
+```yaml
+cni:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+              - key: node-role.kubernetes.io/master
+                operator: DoesNotExist
+ztunnel:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/control-plane
+                operator: DoesNotExist
+              - key: node-role.kubernetes.io/master
+                operator: DoesNotExist
+```
+
+* **Both agents, one rule.** An `istio-cni-node` without a `ztunnel` on a node with mesh pods sends their traffic to a `ztunnel` that is not there.
+* **You already set an affinity.** Add the two expressions to each of its non-empty node selector terms, the ones with `matchExpressions` or `matchFields`. Leave an empty term as it is: it matches no node, and with the expressions it would match every node without the control-plane labels.
+* **Only the affinity.** Do not use the tolerations or a `nodeSelector`: `istio-cni-node` removes its CNI plugin from a node only when the node stops matching its required node affinity, and otherwise new pods on the node fail with `failed (add): Unauthorized`, see [Troubleshooting](troubleshooting-scenarios/cni_plugin_left_on_node.md).
+
+Leave the agents on the control-plane nodes when:
+
+* pods run on them, as on single-node, compact and kind clusters: with the affinity no agent is left, the DaemonSets want to run on 0 nodes, and `kubectl rollout status` still succeeds;
+* a pod of the mesh runs on them, for example the proxy of a gateway in a namespace that is in the mesh. When `ztunnel` leaves, such a pod loses its network and DNS, and a pod that starts there later runs outside the mesh, without mTLS and policies, with no error.
+
+Check before you set it. The command prints the pods of the mesh on the control-plane nodes, and has to print nothing:
+
+```bash
+for node in $( { kubectl get nodes -l node-role.kubernetes.io/control-plane -o name; \
+                 kubectl get nodes -l node-role.kubernetes.io/master -o name; } | sort -u ); do
+  kubectl get pods -A --field-selector "spec.nodeName=${node#node/}" \
+    -o jsonpath='{range .items[?(@.metadata.annotations.ambient\.istio\.io/redirection)]}{.metadata.namespace}{"\t"}{.metadata.name}{"\n"}{end}'
+done
+```
+
+To apply it to an installed release, upgrade it with these values as usual. The `istio-cni-node` agent on each control-plane node logs `will not schedule to Node <node> due to NodeAffinity rules, shutting down normally` and removes its plugin before it leaves. The pod template of both DaemonSets changes, so the agents on the other nodes roll as in any upgrade that changes the template. To roll back, remove these values.
+
+Check the result:
+
+```bash
+kubectl get daemonset istio-cni-node ztunnel -n istio-system
+kubectl get pods -n istio-system -l 'k8s-app=istio-cni-node' -o wide
+kubectl get pods -n istio-system -l app=ztunnel -o wide
+```
+
+`DESIRED` equals the number of nodes without the control-plane labels, and no agent pod is on a control-plane node. The plugin is gone from such a node when this prints nothing and `/var/run/istio-cni/` holds no `istio-cni-kubeconfig`:
+
+```bash
+kubectl debug node/<control-plane node> -it --image=<image>
+chroot /host
+grep -l istio-cni /etc/cni/net.d/*
+ls /var/run/istio-cni/
+```
 
 ### Gateway cluster filtering
 Without `istiod.env.PILOT_FILTER_GATEWAY_CLUSTER_CONFIG`, the istiod default, istiod sends every gateway the Envoy cluster of every port of every Service in the cluster, whether its routes use it or not. Gateway memory then grows with the cluster: see [the hardware sizing model](../internal/hardware-sizing-model.md#5-gateway-sizing).
@@ -477,7 +485,7 @@ kubectl rollout status daemonset/istio-cni-node -n istio-system
 kubectl rollout status daemonset/ztunnel -n istio-system
 ```
 
-`istio-cni-node` and `ztunnel` are DaemonSets, so each command returns only once the pod is ready on every node the DaemonSet targets. Workloads on a node that carries neither pod stay outside the mesh. With `global.nodeAgents.excludeControlPlane` on, the DaemonSets do not target the control-plane nodes, so the pods there are not counted, see [Control-plane nodes](#control-plane-nodes).
+`istio-cni-node` and `ztunnel` are DaemonSets, so each command returns only once the pod is ready on every node the DaemonSet targets. Workloads on a node that carries neither pod stay outside the mesh.
 
 A DaemonSet that stays at 0 ready pods is usually Pod Security Admission rejecting them. The DaemonSet status does not say so; the rejection is in the events:
 

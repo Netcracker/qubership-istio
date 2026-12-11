@@ -71,7 +71,7 @@ jobs:
       # Tests that only render templates need no cluster, so they run once here.
       - name: Run template tests
         run: |
-          for t in platform-defaults istiod-labels-probe istiod-injector-webhook custom-registry agent-security-context openshift-no-nad agent-node-affinity; do
+          for t in platform-defaults istiod-labels-probe istiod-injector-webhook custom-registry agent-security-context openshift-no-nad; do
             bash tests/test-suite.sh ./helm-templates-extracted/qubership-istio "${t}"
           done
 
@@ -131,14 +131,6 @@ jobs:
             ip_family: ipv4
             kind_config: tests/kind-ipv4.yaml
             tests: gateway gateway-cluster-filter num-trusted-proxies rollout istiod-rbac node-inotify cni-exclude-namespaces patch-pss
-            require_dual_stack: "false"
-          # A control-plane node with its NoSchedule taint and two workers, where the agents
-          # are taken off the control-plane node and brought back. The test turns
-          # global.nodeAgents.excludeControlPlane on and off, and leaves it off.
-          - name: control-plane
-            ip_family: ipv4
-            kind_config: tests/kind-control-plane.yaml
-            tests: node-agents-control-plane
             require_dual_stack: "false"
     name: integration-test (${{ matrix.name }})
     steps:

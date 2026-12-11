@@ -50,18 +50,6 @@ global:
       maxUserInstances: 8192
       maxUserWatches: 65536
 
-  # Keeps the cni and ztunnel agents off the control-plane nodes (those that carry the label
-  # node-role.kubernetes.io/control-plane or node-role.kubernetes.io/master). Both DaemonSets
-  # get a required node affinity, which the cni agent reads as a reason to remove its plugin
-  # from the node (tweak/agent-node-affinity/). Do not enable it where control-plane nodes run
-  # workloads (single-node, compact or kind clusters): no agent is left on them. Check first
-  # that no pod of the mesh runs on a control-plane node. See "Control-plane nodes" in
-  # docs/public/installation.md.
-  # Not set here on purpose: a value in this file would override the default that a parent
-  # chart provides through custom.nodeAgents.excludeControlPlane. Without either, the agents
-  # run on every node.
-  # nodeAgents: { excludeControlPlane: false }
-
 # ---------------------------------------------------------------------------
 # istio-base — CRDs and cluster-scoped resources
 # ---------------------------------------------------------------------------
