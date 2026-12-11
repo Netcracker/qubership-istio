@@ -1,0 +1,12 @@
+# Single-stack IPv4 kind cluster with one control-plane node and two workers. As soon as the
+# cluster has a worker, kind taints the control-plane node with NoSchedule, which is what a
+# production cluster looks like: the agents of the mesh reach the control-plane node only
+# because they tolerate every taint. Used by node-agents-control-plane.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  ipFamily: ipv4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker
