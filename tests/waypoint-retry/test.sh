@@ -46,7 +46,7 @@ spec:
 EOF
 
 kubectl wait gateways.gateway.networking.k8s.io/"${GW}" -n "${NS}" --for=condition=Programmed --timeout=180s
-kubectl rollout status "deployment/${GW}-istio" -n "${NS}" --timeout=180s
+kubectl rollout status "deployment/${GW}" -n "${NS}" --timeout=180s
 
 pod=$(kubectl get pod -n "${NS}" -l "gateway.networking.k8s.io/gateway-name=${GW}" -o jsonpath='{.items[0].metadata.name}')
 
