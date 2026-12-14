@@ -46,12 +46,18 @@ A chart that wraps this one can supply the image registry by defining the templa
 Qubership Istio should be installed under the service account with cluster-admin permissions in kubernetes.
 
 ## Kubernetes
-Supported k8s versions: 1.32, 1.33, 1.34, 1.35, 1.36, the versions [Istio 1.30 supports](https://istio.io/latest/docs/releases/supported-releases/).
+Supported k8s versions: 1.33, 1.34, 1.35, 1.36, 1.37, the versions [Istio 1.32 supports](https://istio.io/latest/docs/releases/supported-releases/).
 
 ### Gateway API
 The Kubernetes Gateway API CRDs are not part of this distribution. Install them on the cluster before the chart: without them no `Gateway` or `HTTPRoute` can exist, and a namespace labeled `istio.io/use-waypoint` gets no waypoint, because a waypoint is itself a `Gateway`.
 
-Istio names the Gateway API version that goes with each of its releases, so take the version from [the Istio 1.30 ambient install guide](https://istio.io/v1.30/docs/ambient/install/helm/) and apply `standard-install.yaml`. The guide installs the experimental channel, a superset that this distribution does not need.
+Install Gateway API v1.7.0, the version Istio 1.32.1 is built against, and apply `standard-install.yaml`:
+
+```bash
+kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+```
+
+The [Istio 1.32 ambient install guide](https://istio.io/v1.32/docs/ambient/install/helm/) installs the experimental channel, a superset that this distribution does not need.
 
 The CRDs are cluster-scoped, so check whether the cluster already has them:
 
@@ -118,7 +124,7 @@ A hardening check still reports what ambient cannot work without. It needs excep
 For privilege escalation, `allowPrivilegeEscalation: false` passes the check without closing the risk. It sets `no_new_privs` on the agent process, but the process still has `cap_sys_admin`, and with `SYS_ADMIN` [Kubernetes](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) treats privilege escalation as allowed.
 
 ## OpenShift
-Supported versions: 4.19 to 4.22, the OpenShift releases built on the [supported Kubernetes versions](#kubernetes), from 1.32 in 4.19 to 1.35 in 4.22.
+Supported versions: 4.20 to 4.22, the OpenShift releases built on the [supported Kubernetes versions](#kubernetes), from 1.33 in 4.20 to 1.35 in 4.22. OpenShift 4.19 runs Kubernetes 1.32, which is outside this window.
 
 To run the mesh on Red Hat OpenShift Service Mesh 3 instead of this distribution, see [Installing Red Hat OpenShift Service Mesh 3 in Ambient Mode](openshift-istio.md).
 
@@ -233,6 +239,8 @@ Recommended for deployments with high workload and large amount of data.
 | istiod    | 500m      | 4000m      | 2048        | 5120        |
 | ztunnel   | 4000m     | 8000m      | 1024        | 3072        |
 | **Total** | **4600m** | **12400m** | **3328**    | **9216**    |
+
+From Istio 1.32, ztunnel takes its worker threads from the CPU limit, rounded up. `1000m` is 1 thread and `8000m` is 8; on 1.30 every ztunnel ran 2. The CPU a request costs is unchanged. What changes is how much of the limit the pod can actually use. The chart default is `400m`, one thread, and the [hardware sizing model](../internal/hardware-sizing-model.md#cpu-per-node) keeps the 1.30.4 coefficients for that limit.
 
 # Parameters
 Every parameter on this page, the Istio ones included, is a top-level key of the values passed to this chart.
