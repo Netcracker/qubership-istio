@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Verifies that a gateway uses unready endpoints of a Service only below the
-# panic threshold. PILOT_AUTO_SEND_UNHEALTHY_ENDPOINTS is left at its default,
-# on since Istio 1.31:
-#   - one Ready and one not-Ready endpoint of the same Service: requests through
-#     the gateway reach only the Ready pod (50% healthy is not below 50%);
-#   - the Ready deployment scaled to zero: requests reach the not-Ready pod,
-#     which is still serving.
-# A gateway EnvoyFilter that calls a Service by cluster name sees these same
-# endpoints. The rate limiter is one such filter; this test does not install it.
+# Verifies that a gateway does not send to not-Ready endpoints of a Service.
+# PILOT_AUTO_SEND_UNHEALTHY_ENDPOINTS is left at its default, on since Istio
+# 1.31. The not-Ready endpoint is published, and Istio sets the cluster panic
+# threshold to 0, so Envoy does not use it:
+#   - one Ready and one not-Ready endpoint: requests reach only the Ready pod;
+#   - the Ready deployment scaled to zero: the gateway returns 503 and does not
+#     reach the not-Ready pod.
+# A gateway EnvoyFilter that calls a Service by cluster name is held to the
+# same threshold. The rate limiter is one such filter; this test does not
+# install it.
 
 NS=unhealthy-endpoints
 GW=unhealthy-gw
@@ -170,52 +171,63 @@ kubectl port-forward -n "${ISTIO_NAMESPACE}" "svc/${GW}-istio" 18084:80 >/dev/nu
 PF=$!
 sleep 2
 
+# GET /hostname. Sets GW_CODE, GW_HOST, GW_BODY.
 # /hostname is {"hostname":"<pod name>"} with USE_REAL_HOSTNAME=true.
-gw_hostname() {
-  local body rc=0
-  body=$(curl -sf --max-time 5 "http://127.0.0.1:18084/hostname" || rc=$?)
-  if [ "${rc}" -ne 0 ]; then
-    echo "curl /hostname failed rc=${rc}" >&2
-    return 1
+gw_probe() {
+  local out
+  out=$(mktemp)
+  GW_CODE=$(curl -sS --max-time 5 -o "${out}" -w '%{http_code}' "http://127.0.0.1:18084/hostname" || true)
+  if [ -z "${GW_CODE}" ]; then
+    GW_CODE=000
   fi
-  printf '%s' "${body}" | jq -er '.hostname'
+  GW_HOST=$(jq -r '.hostname // empty' "${out}" 2>/dev/null || true)
+  GW_BODY=$(tr '\n' ' ' < "${out}" | cut -c1-120)
+  rm -f "${out}"
 }
 
-# While one of two endpoints is ready (not below the panic threshold), every
-# request lands on the ready pod.
+# While one endpoint is Ready, every request lands on the ready pod.
 seen_unready=0
 hits=0
 for i in $(seq 1 30); do
-  host=$(gw_hostname || true)
-  if [ -z "${host}" ]; then
-    echo "Attempt ${i}: no response yet"
+  gw_probe
+  if [ "${GW_CODE}" != "200" ] || [ -z "${GW_HOST}" ]; then
+    printf 'Attempt %s: http=%s hostname=%s\n' "${i}" "${GW_CODE}" "${GW_HOST}"
     sleep 2
     continue
   fi
   hits=$((hits + 1))
-  if [ "${host}" = "${unready_pod}" ]; then
+  if [ "${GW_HOST}" = "${unready_pod}" ]; then
     seen_unready=1
-  elif [ "${host}" != "${ready_pod}" ]; then
-    fail "hostname ${host} is neither ${ready_pod} nor ${unready_pod}"
+  elif [ "${GW_HOST}" != "${ready_pod}" ]; then
+    fail "hostname ${GW_HOST} is neither ${ready_pod} nor ${unready_pod}"
   fi
   [ "${hits}" -ge 10 ] && break
 done
 [ "${hits}" -ge 10 ] || fail "gateway did not answer 10 times while one endpoint was ready"
-[ "${seen_unready}" = "0" ] || fail "unready pod ${unready_pod} received traffic while half the endpoints were ready"
+[ "${seen_unready}" = "0" ] || fail "unready pod ${unready_pod} received traffic while a ready endpoint existed"
 echo "OK: ${hits} requests stayed on ${ready_pod}"
 
 kubectl scale deployment/ready -n "${NS}" --replicas=0
 kubectl wait pod -n "${NS}" -l track=ready --for=delete --timeout=120s
 
-# No ready endpoint: panic mode sends to the unready pod.
-got=""
+# No Ready endpoint. Panic threshold 0: 503, never the not-Ready pod.
+# Five replies in a row, so endpoint discovery has settled after the scale-down.
+closed=0
 for i in $(seq 1 30); do
-  got=$(gw_hostname || true)
-  if [ "${got}" = "${unready_pod}" ]; then
-    echo "OK: with no ready endpoint, traffic reached ${unready_pod}"
+  gw_probe
+  if [ "${GW_HOST}" = "${unready_pod}" ]; then
+    fail "unready pod ${unready_pod} received traffic with no ready endpoint (http=${GW_CODE})"
+  fi
+  printf 'Attempt %s: http=%s hostname=%s body=%s\n' "${i}" "${GW_CODE}" "${GW_HOST}" "${GW_BODY}"
+  if [ "${GW_CODE}" = "503" ]; then
+    closed=$((closed + 1))
+  else
+    closed=0
+  fi
+  if [ "${closed}" -ge 5 ]; then
+    echo "OK: with no ready endpoint, gateway returned 503 and did not use ${unready_pod}"
     exit 0
   fi
-  echo "Attempt ${i}: hostname='${got}', waiting for the unready pod"
   sleep 2
 done
-fail "with no ready endpoint, traffic did not reach ${unready_pod} (last hostname='${got}')"
+fail "with no ready endpoint, expected HTTP 503 (last http=${GW_CODE} hostname=${GW_HOST} body=${GW_BODY})"

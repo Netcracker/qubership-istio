@@ -133,9 +133,10 @@ jobs:
           # connect-failure,refused-stream,unavailable,cancelled,retriable-status-codes.
           # unhealthy-endpoints sends traffic through a gateway at a Service with
           # one Ready and one not-Ready endpoint, then with none Ready. The
-          # unready pod gets requests only once the healthy share is below the
-          # panic threshold. A gateway EnvoyFilter that names that Service's
-          # cluster sees the same endpoints.
+          # not-Ready pod is published, but the panic threshold is 0, so it
+          # receives nothing and the gateway returns 503 once nothing is Ready.
+          # A gateway EnvoyFilter that names that Service's cluster is held to
+          # the same threshold.
           - name: functional
             ip_family: ipv4
             kind_config: tests/kind-ipv4.yaml
