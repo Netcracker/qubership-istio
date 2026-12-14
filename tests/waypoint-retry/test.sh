@@ -7,7 +7,9 @@ set -euo pipefail
 #     defaultInboundHttpRetryPolicy disables;
 #   - retry_policy is num_retries=2 and
 #     retry_on=connect-failure,refused-stream,unavailable,cancelled,retriable-status-codes.
-# Read from the waypoint proxy config dump. No traffic is sent.
+# The virtual host domain is "*". The Service is identified by the route config
+# name inbound-vip|<port>|http|<hostname>. Read from the waypoint config dump.
+# No traffic is sent.
 
 NS=waypoint-retry
 GW=waypoint
@@ -26,7 +28,22 @@ kubectl create deployment echo \
   --image=mccutchen/go-httpbin:v2.15.0 \
   --port=8080 \
   -n "${NS}"
-kubectl expose deployment echo --port=80 --target-port=8080 -n "${NS}"
+# Port name http makes Istio build the HTTP chain. An unnamed port is sniffed
+# and the inbound-vip HTTP route is not the one this test reads.
+kubectl apply -f - <<EOF
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo
+  namespace: ${NS}
+spec:
+  selector:
+    app: echo
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+EOF
 kubectl rollout status deployment/echo -n "${NS}" --timeout=180s
 
 kubectl apply -f - <<EOF
@@ -49,32 +66,44 @@ kubectl wait gateways.gateway.networking.k8s.io/"${GW}" -n "${NS}" --for=conditi
 kubectl rollout status "deployment/${GW}" -n "${NS}" --timeout=180s
 
 pod=$(kubectl get pod -n "${NS}" -l "gateway.networking.k8s.io/gateway-name=${GW}" -o jsonpath='{.items[0].metadata.name}')
+[ -n "${pod}" ] || fail "waypoint pod not found"
 
+# echo.<ns>.svc, without assuming the cluster domain.
+HOST="echo.${NS}.svc"
 policy=""
+dump=""
 for i in $(seq 1 24); do
   dump=$(kubectl exec -n "${NS}" "${pod}" -c istio-proxy -- pilot-agent request GET config_dump 2>/dev/null || true)
-  policy=$(jq -c --arg host "echo.${NS}.svc.cluster.local" '
-    [ .configs[]
-      | select(.["@type"] | test("RoutesConfigDump"))
+  policy=$(jq -c --arg host "${HOST}" '
+    [ .configs[]?
+      | select(.["@type"]? | tostring | test("RoutesConfigDump"))
       | ((.dynamic_route_configs // []) + (.static_route_configs // []))[]
-      | .route_config.virtual_hosts[]?
-      | select(any(.domains[]?; . == $host))
-      | .routes[0].route.retry_policy
+      | .route_config
+      | select((.name // "") | contains("inbound-vip|") and contains($host))
+      | .virtual_hosts[0].routes[0].route.retry_policy
       | select(. != null)
     ] | .[0] // empty
   ' <<<"${dump}" 2>/dev/null || true)
   if [ -n "${policy}" ] && [ "${policy}" != "null" ]; then
     break
   fi
-  echo "Attempt ${i}: waypoint route for echo has no retry policy yet"
+  echo "Attempt ${i}: no inbound-vip route for ${HOST} yet"
   sleep 5
 done
 
 if [ -z "${policy}" ] || [ "${policy}" = "null" ]; then
-  fail "waypoint route for echo.${NS}.svc.cluster.local has no retry policy"
+  echo "route config names:"
+  jq -r '
+    .configs[]?
+    | select(.["@type"]? | tostring | test("RoutesConfigDump"))
+    | ((.dynamic_route_configs // []) + (.static_route_configs // []))[]
+    | .route_config.name // empty
+  ' <<<"${dump}" 2>/dev/null || true
+  fail "waypoint has no inbound-vip route for ${HOST}"
 fi
 
-got_retries=$(jq -r '.num_retries' <<<"${policy}")
+# num_retries is a protobuf wrapper; config dump may print 2 or {"value": 2}.
+got_retries=$(jq -r '.num_retries | if type == "object" then .value else . end' <<<"${policy}")
 got_on=$(jq -r '.retry_on' <<<"${policy}")
 if [ "${got_retries}" != "${WANT_RETRIES}" ] || [ "${got_on}" != "${WANT_RETRY_ON}" ]; then
   echo "${policy}"
