@@ -240,7 +240,7 @@ Recommended for deployments with high workload and large amount of data.
 | ztunnel   | 4000m     | 8000m      | 1024        | 3072        |
 | **Total** | **4600m** | **12400m** | **3328**    | **9216**    |
 
-From Istio 1.32, ztunnel takes its worker threads from the CPU limit, rounded up. `1000m` is 1 thread and `8000m` is 8; on 1.30 every ztunnel ran 2. The CPU a request costs is unchanged. What changes is how much of the limit the pod can actually use. The chart default is `400m`, one thread, and the [hardware sizing model](../internal/hardware-sizing-model.md#cpu-per-node) keeps the 1.30.4 coefficients for that limit.
+From Istio 1.31, ztunnel takes its worker threads from the CPU limit, rounded up. `1000m` is 1 thread and `8000m` is 8; on 1.30 every ztunnel ran 2. The CPU a request costs is unchanged. What changes is how much of the limit the pod can actually use. The chart default is `400m`, one thread, and the [hardware sizing model](../internal/hardware-sizing-model.md#cpu-per-node) keeps the 1.30.4 coefficients for that limit.
 
 # Parameters
 Every parameter on this page, the Istio ones included, is a top-level key of the values passed to this chart.

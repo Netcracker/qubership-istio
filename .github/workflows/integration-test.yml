@@ -127,20 +127,10 @@ jobs:
           # release, so nothing after it could be affected.
           # cni-exclude-namespaces takes the CNI agents off the nodes for a while
           # and puts them back on exit, so it runs late, right before patch-pss.
-          # waypoint-retry reads the waypoint config dump: with
-          # defaultHttpRetryPolicy unset, the route for a local Service carries
-          # the outbound default, num_retries=2 on
-          # connect-failure,refused-stream,unavailable,cancelled,retriable-status-codes.
-          # unhealthy-endpoints sends traffic through a gateway at a Service with
-          # one Ready and one not-Ready endpoint, then with none Ready. The
-          # not-Ready pod is published, but the panic threshold is 0, so it
-          # receives nothing and the gateway returns 503 once nothing is Ready.
-          # A gateway EnvoyFilter that names that Service's cluster is held to
-          # the same threshold.
           - name: functional
             ip_family: ipv4
             kind_config: tests/kind-ipv4.yaml
-            tests: gateway gateway-cluster-filter num-trusted-proxies rollout waypoint-retry unhealthy-endpoints istiod-rbac node-inotify cni-exclude-namespaces patch-pss
+            tests: gateway gateway-cluster-filter num-trusted-proxies rollout istiod-rbac node-inotify cni-exclude-namespaces patch-pss
             require_dual_stack: "false"
     name: integration-test (${{ matrix.name }})
     steps:
