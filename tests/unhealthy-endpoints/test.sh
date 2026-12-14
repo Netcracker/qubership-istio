@@ -8,15 +8,18 @@ set -euo pipefail
 #     the gateway reach only the Ready pod (50% healthy is not below 50%);
 #   - the Ready deployment scaled to zero: requests reach the not-Ready pod,
 #     which is still serving.
-# The pod is identified by HOSTNAME from go-httpbin /env. /hostname returns the
-# image's own name, the same for both pods.
 # A gateway EnvoyFilter that calls a Service by cluster name sees these same
 # endpoints. The rate limiter is one such filter; this test does not install it.
 
 NS=unhealthy-endpoints
 GW=unhealthy-gw
+PF=""
 
 cleanup() {
+  if [ -n "${PF}" ]; then
+    kill "${PF}" 2>/dev/null || true
+    wait "${PF}" 2>/dev/null || true
+  fi
   kubectl delete httproute backend -n "${NS}" --ignore-not-found
   kubectl delete gateways.gateway.networking.k8s.io "${GW}" -n "${ISTIO_NAMESPACE}" --ignore-not-found
   kubectl delete namespace "${NS}" --ignore-not-found --wait=false
@@ -48,6 +51,9 @@ spec:
       containers:
       - name: echo
         image: mccutchen/go-httpbin:v2.15.0
+        env:
+        - name: USE_REAL_HOSTNAME
+          value: "true"
         ports:
         - containerPort: 8080
 ---
@@ -71,6 +77,9 @@ spec:
       containers:
       - name: echo
         image: mccutchen/go-httpbin:v2.15.0
+        env:
+        - name: USE_REAL_HOSTNAME
+          value: "true"
         ports:
         - containerPort: 8080
         readinessProbe:
@@ -156,19 +165,20 @@ for i in $(seq 1 24); do
 done
 [ "${status}" = "True" ] || fail "HTTPRoute backend was not accepted"
 
-# Kubernetes sets HOSTNAME to the pod name. go-httpbin /env reports it;
-# /hostname reports the image default and is the same on both pods.
+# One forward for the whole test. 18084 is not used by the other gateway tests.
+kubectl port-forward -n "${ISTIO_NAMESPACE}" "svc/${GW}-istio" 18084:80 >/dev/null 2>&1 &
+PF=$!
+sleep 2
+
+# /hostname is {"hostname":"<pod name>"} with USE_REAL_HOSTNAME=true.
 gw_hostname() {
-  local port=18083
-  kubectl port-forward -n "${ISTIO_NAMESPACE}" "svc/${GW}-istio" "${port}:80" >/dev/null 2>&1 &
-  local pf=$!
-  sleep 2
   local body rc=0
-  body=$(curl -sf --max-time 5 "http://127.0.0.1:${port}/env" || rc=$?)
-  kill "${pf}" 2>/dev/null || true
-  wait "${pf}" 2>/dev/null || true
-  [ "${rc}" -eq 0 ] || return 1
-  printf '%s' "${body}" | jq -er '.env.HOSTNAME'
+  body=$(curl -sf --max-time 5 "http://127.0.0.1:18084/hostname" || rc=$?)
+  if [ "${rc}" -ne 0 ]; then
+    echo "curl /hostname failed rc=${rc}" >&2
+    return 1
+  fi
+  printf '%s' "${body}" | jq -er '.hostname'
 }
 
 # While one of two endpoints is ready (not below the panic threshold), every
