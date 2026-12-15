@@ -46,12 +46,18 @@ A chart that wraps this one can supply the image registry by defining the templa
 Qubership Istio should be installed under the service account with cluster-admin permissions in kubernetes.
 
 ## Kubernetes
-Supported k8s versions: 1.32, 1.33, 1.34, 1.35, 1.36, the versions [Istio 1.30 supports](https://istio.io/latest/docs/releases/supported-releases/).
+Supported k8s versions: 1.33, 1.34, 1.35, 1.36, 1.37, the versions [Istio 1.32 supports](https://istio.io/latest/docs/releases/supported-releases/).
 
 ### Gateway API
 The Kubernetes Gateway API CRDs are not part of this distribution. Install them on the cluster before the chart: without them no `Gateway` or `HTTPRoute` can exist, and a namespace labeled `istio.io/use-waypoint` gets no waypoint, because a waypoint is itself a `Gateway`.
 
-Istio names the Gateway API version that goes with each of its releases, so take the version from [the Istio 1.30 ambient install guide](https://istio.io/v1.30/docs/ambient/install/helm/) and apply `standard-install.yaml`. The guide installs the experimental channel, a superset that this distribution does not need.
+Install Gateway API v1.7.0, the version Istio 1.32.1 is built against, and apply `standard-install.yaml`:
+
+```bash
+kubectl apply --server-side -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+```
+
+The [Istio 1.32 ambient install guide](https://istio.io/v1.32/docs/ambient/install/helm/) installs the experimental channel, a superset that this distribution does not need.
 
 The CRDs are cluster-scoped, so check whether the cluster already has them:
 
@@ -118,7 +124,7 @@ A hardening check still reports what ambient cannot work without. It needs excep
 For privilege escalation, `allowPrivilegeEscalation: false` passes the check without closing the risk. It sets `no_new_privs` on the agent process, but the process still has `cap_sys_admin`, and with `SYS_ADMIN` [Kubernetes](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/) treats privilege escalation as allowed.
 
 ## OpenShift
-Supported versions: 4.19 to 4.22, the OpenShift releases built on the [supported Kubernetes versions](#kubernetes), from 1.32 in 4.19 to 1.35 in 4.22.
+Supported versions: 4.20 to 4.22, the OpenShift releases built on the [supported Kubernetes versions](#kubernetes), from 1.33 in 4.20 to 1.35 in 4.22. OpenShift 4.19 runs Kubernetes 1.32, which is outside this window.
 
 To run the mesh on Red Hat OpenShift Service Mesh 3 instead of this distribution, see [Installing Red Hat OpenShift Service Mesh 3 in Ambient Mode](openshift-istio.md).
 
@@ -133,7 +139,7 @@ A deployer that passes `PAAS_PLATFORM: OPENSHIFT` needs no such value: the chart
 
 This value does three things:
 
-- The Istio [OpenShift profile](https://github.com/istio/istio/blob/1.30.6/manifests/helm-profiles/platform-openshift.yaml) puts the CNI plugin on the Multus paths, gives the agents the `spc_t` SELinux type, and makes the `cni` and `ztunnel` charts grant their service accounts the `privileged` SecurityContextConstraints. The profile also sets `cni.provider: multus`, which makes the `cni` chart render the `istio-cni` NetworkAttachmentDefinition in the `default` namespace. This distribution sets `cni.cni.provider: default`, so that object is not rendered: ambient mode does not use it, and a GitOps project that does not allow the `default` namespace would reject the whole sync because of it. Setting `cni.cni.provider: multus` renders it again. Keep the key nested, because the profile overwrites a flat `cni.provider`.
+- The Istio [OpenShift profile](https://github.com/istio/istio/blob/1.32.1/manifests/helm-profiles/platform-openshift.yaml) puts the CNI plugin on the Multus paths, gives the agents the `spc_t` SELinux type, and makes the `cni` and `ztunnel` charts grant their service accounts the `privileged` SecurityContextConstraints. The profile also sets `cni.provider: multus`, which makes the `cni` chart render the `istio-cni` NetworkAttachmentDefinition in the `default` namespace. This distribution sets `cni.cni.provider: default`, so that object is not rendered: ambient mode does not use it, and a GitOps project that does not allow the `default` namespace would reject the whole sync because of it. Setting `cni.cni.provider: multus` renders it again. Keep the key nested, because the profile overwrites a flat `cni.provider`.
 - istiod trusts ztunnel in `istio-system`. The profile points it at `kube-system`, where Istio installs ztunnel on OpenShift, and istiod issues no certificates to a ztunnel outside the trusted namespace. This distribution installs ztunnel in `istio-system`, so it sets `istiod.trustedZtunnelNamespace` to the release namespace itself. A value you set explicitly still takes precedence.
 - The Pod Security Admission hook is skipped, see [Pod Security Admission](#pod-security-admission-1).
 
@@ -180,7 +186,7 @@ global:
 
 This value does two things:
 
-- The Istio [GKE profile](https://github.com/istio/istio/blob/1.30.6/manifests/helm-profiles/platform-gke.yaml) makes the `cni` and `ztunnel` charts render ResourceQuotas for the `system-node-critical` priority class, which both agents run with. GKE admits such pods only into a namespace with that quota. Without it the DaemonSets create no pods: `insufficient quota to match these scopes`.
+- The Istio [GKE profile](https://github.com/istio/istio/blob/1.32.1/manifests/helm-profiles/platform-gke.yaml) makes the `cni` and `ztunnel` charts render ResourceQuotas for the `system-node-critical` priority class, which both agents run with. GKE admits such pods only into a namespace with that quota. Without it the DaemonSets create no pods: `insufficient quota to match these scopes`.
 - The CNI plugin goes to `/home/kubernetes/bin`, where GKE looks for it. The upstream chart picks that directory only when the Kubernetes version it renders for contains `-gke`. A render that does not see the real cluster version misses the suffix, such as `helm template` or a deployment tool that drops vendor suffixes from the version, so this distribution sets the directory for `gke` itself. To use another directory, set `cni.cni.cniBinDir`: the `gke` profile overrides the shorter `cni.cniBinDir`.
 
 Gateway API and Pod Security Admission need nothing beyond [Kubernetes](#kubernetes).
@@ -233,6 +239,8 @@ Recommended for deployments with high workload and large amount of data.
 | istiod    | 500m      | 4000m      | 2048        | 5120        |
 | ztunnel   | 4000m     | 8000m      | 1024        | 3072        |
 | **Total** | **4600m** | **12400m** | **3328**    | **9216**    |
+
+From Istio 1.31, ztunnel takes its worker threads from the CPU limit, rounded up. `1000m` is 1 thread and `8000m` is 8; on 1.30 every ztunnel ran 2. The CPU a request costs is unchanged. What changes is how much of the limit the pod can actually use. The chart default is `400m`, one thread, and the [hardware sizing model](../internal/hardware-sizing-model.md#cpu-per-node) keeps the 1.30.4 coefficients for that limit.
 
 # Parameters
 Every parameter on this page, the Istio ones included, is a top-level key of the values passed to this chart.
