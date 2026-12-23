@@ -348,7 +348,7 @@ ztunnel:
 Leave the agents on the control-plane nodes when:
 
 * pods run on them, as on single-node, compact and kind clusters: with the affinity no agent is left, the DaemonSets want to run on 0 nodes, and `kubectl rollout status` still succeeds;
-* a pod of the mesh runs on them, for example the proxy of a gateway in a namespace that is in the mesh. When `ztunnel` leaves, such a pod loses its network and DNS, and a pod that starts there later runs outside the mesh, without mTLS and policies, with no error.
+* a pod of the mesh runs on them. When `ztunnel` leaves, such a pod loses its network and DNS, and a pod that starts there later runs outside the mesh, without mTLS and policies, with no error. The proxy that istiod creates for a `Gateway` is a pod of the mesh only when the `Gateway` has the label `istio.io/dataplane-mode: ambient`; without it, istiod sets the label to `none` on the proxy.
 
 Check before you set it. The command prints the pods of the mesh on the control-plane nodes, and has to print nothing:
 
@@ -373,7 +373,7 @@ kubectl get pods -n istio-system -l app=ztunnel -o wide
 `DESIRED` equals the number of nodes without the control-plane labels, and no agent pod is on a control-plane node. The plugin is gone from such a node when this prints nothing and `/var/run/istio-cni/` holds no `istio-cni-kubeconfig`:
 
 ```bash
-kubectl debug node/<control-plane node> -it --image=<image>
+kubectl debug node/<control-plane node> -it -n istio-system --image=<image>
 chroot /host
 grep -l istio-cni /etc/cni/net.d/*
 ls /var/run/istio-cni/
