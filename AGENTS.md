@@ -22,6 +22,7 @@ Run from the repository root. Tools as in CI: Helm 4, `yq` (mikefarah v4), `dock
 - `tests/<name>/test.sh`, run by `tests/test-suite.sh`; `tests/kind-*.yaml` are the kind cluster configs.
 - `effective-images.yaml` is written by CI (`docker-publish.yml`), never by hand.
 - `.github/workflows/`: `docker-publish.yml` (build), `integration-test.yml` (lint and tests), `docker-release.yaml` (release).
+- `apm.yml` declares the agent skills used in this repository. `apm install` writes `apm.lock.yaml` and the deployed files in `.agents/`, `.claude/`, `.cursor/` and `.github/instructions/`.
 
 ## Backward compatibility
 
@@ -45,6 +46,7 @@ Never:
 - Hardcode `istio-system` in templates, tweaks or tests.
 - Change the pinned commit SHAs in `uses:` lines of workflows. Renovate updates them.
 - Push to `main` or start `docker-release.yaml`. A human does both.
+- Edit `apm.lock.yaml` or the files deployed by `apm install` by hand. Change `apm.yml` or the source package, then run `apm install`.
 - Put ticket keys or links to internal systems into code, docs, commits or PR text. This repository is public.
 
 ## Generated and build outputs
