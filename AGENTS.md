@@ -40,7 +40,7 @@ Never:
 
 - Edit unpacked upstream subcharts or files inside `charts/*.tgz`. They are rebuilt on every assembly; a change to upstream behaviour goes through `tweak/`.
 - Run `helm dependency build` or `helm dependency update` after `tweak/tweak.sh`: they download vanilla subcharts again and erase every tweak.
-- Commit `helm-templates/qubership-istio/charts/`, `Chart.lock`, `effective-images.yaml`, `.tmp/` or a `Chart.yaml` whose `version` the Stamp step rewrote. `helm dependency build` writes `Chart.lock` next to `charts/`, and this repository does not track it. Of these, `.gitignore` covers only `.tmp/`.
+- Commit `helm-templates/qubership-istio/charts/`, `Chart.lock`, `effective-images.yaml`, `.tmp/` or a `Chart.yaml` whose `version` the Stamp step rewrote. `helm dependency build` writes `Chart.lock` next to `charts/`, and this repository does not track it. `.gitignore` covers only `.tmp/`.
 - Remove or fill the empty `define "custom.docker.registry"` and `define "custom.kubectl.registry"` in `templates/_tweak.tpl`. They are intentional stubs: the parent chart fills them.
 - Hardcode `istio-system` in templates, tweaks or tests.
 - Change the pinned commit SHAs in `uses:` lines of workflows. Renovate updates them.
