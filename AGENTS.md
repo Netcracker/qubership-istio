@@ -96,7 +96,7 @@ A change is ready when all of these hold:
 2. For a change that needs a cluster, the tests of every `integration-test` leg pass: the IPv4 legs on kind, and the IPv6 and dual-stack legs in CI before the pull request leaves Draft.
 3. `git status --porcelain` lists only files you meant to change, with no `charts/`, `Chart.lock` or `effective-images.yaml`.
 4. For a changed parameter, `README.md` and `docs/public/installation.md` are updated.
-5. In the pull request, `Build Artifacts` is green when it runs. It does not run for changes only in the `paths-ignore` paths of `docker-publish.yml`; `AGENTS.md` is not among them.
+5. In the pull request, `Build Artifacts` is green. It runs on every pull request, including one that changes only documentation.
 6. The commit message is one line in Conventional Commits form without a scope: `fix: summary`, `docs: summary`.
 
 ## Links

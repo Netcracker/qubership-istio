@@ -250,3 +250,25 @@ jobs:
           name: istio-debug-${{ matrix.name }}-${{ github.run_id }}
           path: /tmp/istio-debug/
           retention-days: 7
+
+  # The one check the main branch ruleset requires. It is green only when every
+  # job above finished with `success`: `failure`, `cancelled` and `skipped` all
+  # make it red, so a job that never ran cannot pass for one that did. It runs
+  # under always() so that it reports even when a job above failed or was skipped.
+  Tests-Result:
+    needs: [build-and-lint, integration-test]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every job to succeed
+        env:
+          BUILD_AND_LINT: ${{ needs.build-and-lint.result }}
+          INTEGRATION_TEST: ${{ needs.integration-test.result }}
+        run: |
+          echo "build-and-lint: ${BUILD_AND_LINT}"
+          echo "integration-test: ${INTEGRATION_TEST}"
+          if [ "${BUILD_AND_LINT}" != "success" ] || [ "${INTEGRATION_TEST}" != "success" ]; then
+            echo "::error::Every job must finish with success"
+            exit 1
+          fi
