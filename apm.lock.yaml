@@ -49,7 +49,7 @@ dependencies:
     .github/instructions/istio-dashboard-adapter.instructions.md: sha256:1160137b30b805616b77bb6402833aa3b753797f526523cdb889cb3777abe9c8
   source: local
   local_path: ./agent-packages/istio-dashboard-adapter/
-  content_hash: sha256:53be4e5536411c977d33f3b67c9d656066e2fe3fc7a99b1ee899bb99e25cf0a0
+  content_hash: sha256:a3f692f4187ab02fcd134f2f625872e517c7478a0c1e17c988582c667f9633f5
   is_dev: true
 - repo_url: netcracker/platform-ci-toolkit
   materialization_repo_url: Netcracker/platform-ci-toolkit
