@@ -4,11 +4,11 @@ Guidance for AI coding agents in `qubership-istio`: an umbrella Helm chart for I
 
 ## Quick reference
 
-Run from the repository root. Tools as in CI: Helm 4, `yq` (mikefarah v4), `docker`, `kind`, `kubectl`; versions as pinned in `.github/workflows/`.
+Run from the repository root. Tools as in CI: Helm 4 at the version pinned in `.github/workflows/integration-test.yml`; `yq` (mikefarah v4) and `docker` from the `ubuntu-latest` runner; `kind` and `kubectl` as `helm/kind-action` installs them.
 
 | Task | Command | Passes when |
 |---|---|---|
-| Assemble | `helm dependency build helm-templates/qubership-istio` then `bash tweak/tweak.sh` | both exit 0; this order only |
+| Assemble | `helm dependency build helm-templates/qubership-istio` then `bash tweak/tweak.sh` | both exit 0; this order only; needs network access to `blob.istio.io`, where the subcharts are downloaded from |
 | Clean | `rm -rf helm-templates/qubership-istio/charts helm-templates/qubership-istio/Chart.lock helm-templates/qubership-istio/effective-images.yaml .tmp` | `git status --porcelain` lists no build output |
 | Template test | `bash tests/test-suite.sh ./helm-templates/qubership-istio <name>` | prints `Tests passed: <name>` |
 | Lint | `helm lint helm-templates/qubership-istio` | exit 0, ends with `0 chart(s) failed` |
@@ -40,7 +40,7 @@ Never:
 
 - Edit unpacked upstream subcharts or files inside `charts/*.tgz`. They are rebuilt on every assembly; a change to upstream behaviour goes through `tweak/`.
 - Run `helm dependency build` or `helm dependency update` after `tweak/tweak.sh`: they download vanilla subcharts again and erase every tweak.
-- Commit `helm-templates/qubership-istio/charts/`, `Chart.lock`, `effective-images.yaml`, `.tmp/` or a `Chart.yaml` whose `version` the Stamp step rewrote. `helm dependency build` writes `Chart.lock` next to `charts/`, and this repository does not track it. `.gitignore` covers only `.tmp/`.
+- Commit `helm-templates/qubership-istio/charts/`, `Chart.lock`, `effective-images.yaml`, `.tmp/` or a `Chart.yaml` whose `version` the Stamp step rewrote. `helm dependency build` writes `Chart.lock` next to `charts/`, and this repository does not track it. Of these, `.gitignore` covers only `.tmp/`.
 - Remove or fill the empty `define "custom.docker.registry"` and `define "custom.kubectl.registry"` in `templates/_tweak.tpl`. They are intentional stubs: the parent chart fills them.
 - Hardcode `istio-system` in templates, tweaks or tests.
 - Change the pinned commit SHAs in `uses:` lines of workflows. Renovate updates them.
