@@ -209,7 +209,9 @@ jobs:
           # build to prove the bump compiles, so its runs are dry too.
           dry-run: ${{ github.event_name == 'pull_request' || github.actor == 'renovate[bot]' }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Without the token docker-action does not log in to ghcr.io, and a
+          # pull request run has nothing to push.
+          GITHUB_TOKEN: ${{ github.event_name != 'pull_request' && secrets.GITHUB_TOKEN || '' }}
 
   # This is the check the main ruleset is to require. Other events report
   # another name, so that they cannot satisfy it on the head commit of a pull
@@ -217,7 +219,7 @@ jobs:
   # make it red. always() makes it report even when a job above did not run.
   tests-result:
     name: ${{ github.event_name == 'pull_request' && 'Tests-Result' || format('Tests-Result ({0})', github.event_name) }}
-    needs: [helm-charts-build, integration-test]
+    needs: [helm-charts-build, integration-test, multiplatform_build]
     if: always()
     runs-on: ubuntu-latest
     permissions: {}
@@ -226,10 +228,12 @@ jobs:
         env:
           HELM_CHARTS_BUILD: ${{ needs.helm-charts-build.result }}
           INTEGRATION_TEST: ${{ needs.integration-test.result }}
+          IMAGE_BUILD: ${{ needs.multiplatform_build.result }}
         run: |
           echo "helm-charts-build: ${HELM_CHARTS_BUILD}"
           echo "integration-test: ${INTEGRATION_TEST}"
-          if [ "${HELM_CHARTS_BUILD}" != "success" ] || [ "${INTEGRATION_TEST}" != "success" ]; then
+          echo "multiplatform_build: ${IMAGE_BUILD}"
+          if [ "${HELM_CHARTS_BUILD}" != "success" ] || [ "${INTEGRATION_TEST}" != "success" ] || [ "${IMAGE_BUILD}" != "success" ]; then
             echo "::error::Every job must finish with success"
             exit 1
           fi
