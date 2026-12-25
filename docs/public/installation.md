@@ -10,6 +10,8 @@
     - [Network](#network)
   - [GKE](#gke)
   - [RBAC](#rbac)
+    - [Runtime roles](#runtime-roles)
+    - [Hook role](#hook-role)
   - [Monitoring](#monitoring)
 - [Best practices and recommendations](#best-practices-and-recommendations)
   - [HWE](#hwe)
@@ -196,7 +198,103 @@ No cluster entity has to be created by hand. The chart creates every identity an
 
 The release reaches past its namespace: Istio's CRDs, the ClusterRoles and bindings for istiod and the CNI, and the validating and mutating webhook configurations are all cluster-scoped.
 
-This distribution narrows the upstream `istiod` ClusterRole. Write verbs on webhook configurations are restricted by `resourceNames` to istiod's own webhooks, while `list` and `watch` stay cluster-wide.
+This distribution narrows the upstream `istiod` ClusterRole and the Istio reader ClusterRole:
+
+- Write verbs on webhook configurations are restricted by `resourceNames` to istiod's own webhooks, while `list` and `watch` stay cluster-wide.
+- No Role or ClusterRole of the release has `*` in `apiGroups`, `resources` or `verbs`. Istio's configuration types and the Gateway API types are listed one by one, and `ingresses/status` allows `update` and `patch` only.
+- The groups `config.istio.io`, `authentication.istio.io` and `rbac.istio.io` are not granted for reading. They hold no resource that Istio 1.32 defines.
+
+A new Istio version can add a type. The build of this distribution stops when the upstream rules change, and a test of the rendered roles stops when the chart carries an Istio CRD that istiod cannot read.
+
+The cluster-admin service account is needed only to install the chart: it creates the cluster-scoped roles, which no narrower account may grant. The roles below are what the release itself runs with.
+
+The names are those of a release in `istio-system`. In the tables, "read" stands for `get`, `list` and `watch`, and `core` for the core API group.
+
+### Runtime roles
+| Role | Used by | API groups | Resources | Verbs |
+|------|---------|------------|-----------|-------|
+| `istiod-clusterrole-istio-system` | istiod | `networking.istio.io` | `destinationrules`, `envoyfilters`, `gateways`, `proxyconfigs`, `serviceentries`, `sidecars`, `virtualservices`, `workloadentries`, `workloadgroups` | read |
+| | | `security.istio.io` | `authorizationpolicies`, `peerauthentications`, `requestauthentications` | read |
+| | | `telemetry.istio.io` | `telemetries` | read |
+| | | `extensions.istio.io` | `trafficextensions`, `wasmplugins` | read |
+| | | `networking.istio.io` | `workloadentries`, `workloadentries/status`, `serviceentries/status` | read, `update`, `patch`, `create`, `delete` |
+| | | `security.istio.io` | `authorizationpolicies/status` | read, `update`, `patch`, `create`, `delete` |
+| | | `core` | `services/status` | read, `update`, `patch`, `create`, `delete` |
+| | | `apiextensions.k8s.io` | `customresourcedefinitions` | read |
+| | | `core` | `pods`, `nodes`, `services`, `namespaces`, `endpoints` | read |
+| | | `discovery.k8s.io` | `endpointslices` | read |
+| | | `networking.k8s.io` | `ingresses`, `ingressclasses` | read |
+| | | `networking.k8s.io` | `ingresses/status` | `update`, `patch` |
+| | | `core` | `configmaps` | `get`, `list`, `watch`, `create`, `update` |
+| | | `core` | `secrets` | read |
+| | | `authentication.k8s.io` | `tokenreviews` | `create` |
+| | | `authorization.k8s.io` | `subjectaccessreviews` | `create` |
+| | | `gateway.networking.k8s.io` | `backendtlspolicies`, `gatewayclasses`, `gateways`, `grpcroutes`, `httproutes`, `listenersets`, `referencegrants`, `tcproutes`, `tlsroutes`, `udproutes` | read |
+| | | `gateway.networking.x-k8s.io` | `xbackends`, `xbackendtrafficpolicies` | read |
+| | | `gateway.networking.k8s.io` | `backendtlspolicies/status`, `gatewayclasses/status`, `gateways/status`, `grpcroutes/status`, `httproutes/status`, `listenersets/status`, `referencegrants/status`, `tcproutes/status`, `tlsroutes/status`, `udproutes/status` | `update`, `patch` |
+| | | `gateway.networking.x-k8s.io` | `xbackends/status`, `xbackendtrafficpolicies/status` | `update`, `patch` |
+| | | `gateway.networking.k8s.io` | `gatewayclasses` | `create`, `update`, `patch`, `delete` |
+| | | `inference.networking.k8s.io` | `inferencepools` | read |
+| | | `inference.networking.k8s.io` | `inferencepools/status` | `update`, `patch` |
+| | | `multicluster.x-k8s.io` | `serviceexports` | read, `create`, `delete` |
+| | | `multicluster.x-k8s.io` | `serviceimports` | read |
+| `istiod-webhook-rbac` | istiod | `admissionregistration.k8s.io` | `mutatingwebhookconfigurations`, `validatingwebhookconfigurations` | `list`, `watch` |
+| | | `admissionregistration.k8s.io` | `mutatingwebhookconfigurations`: `istio-sidecar-injector` only | `get`, `update`, `patch` |
+| | | `admissionregistration.k8s.io` | `validatingwebhookconfigurations`: `istiod-default-validator` and `istio-validator-istio-system` only | `get`, `update` |
+| `istiod-gateway-controller-istio-system` | istiod, creates the Deployment and Service of a `Gateway` | `apps` | `deployments` | read, `update`, `patch`, `create`, `delete` |
+| | | `autoscaling` | `horizontalpodautoscalers` | read, `update`, `patch`, `create`, `delete` |
+| | | `policy` | `poddisruptionbudgets` | read, `update`, `patch`, `create`, `delete` |
+| | | `core` | `services`, `serviceaccounts` | read, `update`, `patch`, `create`, `delete` |
+| `istio-reader-clusterrole-istio-system` | multicluster reader, a remote istiod | `networking.istio.io` | the same nine types as istiod | read |
+| | | `security.istio.io`, `telemetry.istio.io`, `extensions.istio.io` | the same types as istiod | read |
+| | | `core` | `endpoints`, `pods`, `services`, `nodes`, `replicationcontrollers`, `namespaces`, `secrets`, `configmaps` | read |
+| | | `networking.x-k8s.io`, `gateway.networking.k8s.io` | `gateways` | read |
+| | | `apiextensions.k8s.io` | `customresourcedefinitions` | read |
+| | | `discovery.k8s.io` | `endpointslices` | read |
+| | | `apps` | `replicasets` | read |
+| | | `multicluster.x-k8s.io` | `serviceexports` | read, `create`, `delete` |
+| | | `multicluster.x-k8s.io` | `serviceimports` | read |
+| | | `authentication.k8s.io` | `tokenreviews` | `create` |
+| | | `authorization.k8s.io` | `subjectaccessreviews` | `create` |
+| Role `istiod`, in the release namespace | istiod | `networking.istio.io` | `gateways` | `create` |
+| | | `core` | `secrets` | `get`, `list`, `watch`, `create`, `update`, `delete` |
+| | | `core` | `configmaps` | `delete` |
+| | | `coordination.k8s.io` | `leases` | `get`, `create`, `update`, `patch` |
+| `istio-cni` | `istio-cni-node` | `core` | `pods`, `nodes`, `namespaces` | read |
+| `istio-cni-repair-role` | `istio-cni-node` | `core` | `events` | `create`, `patch` |
+| | | `core` | `pods` | read |
+| `istio-cni-ambient` | `istio-cni-node` | `core` | `pods/status` | `update`, `patch` |
+| | | `apps` | `daemonsets`: `istio-cni-node` only | `get` |
+
+Some rules exist only for some values:
+
+| Condition | Role | Added rule |
+|-----------|------|------------|
+| `global.istiod.enableAnalysis: true` | `istiod-clusterrole-istio-system` | `config.istio.io`, `security.istio.io`, `networking.istio.io`, `authentication.istio.io`, `rbac.istio.io`, `telemetry.istio.io` and `extensions.istio.io`: `update`, `patch` on the `/status` of the fourteen Istio types that have one. `extensions` and `networking.k8s.io`: read on `ingresses`, `update` and `patch` on `ingresses/status` |
+| `global.platform: openshift` | `istiod-clusterrole-istio-system`, `istio-reader-clusterrole-istio-system` | `security.openshift.io`: read `securitycontextconstraints` |
+| `global.platform: openshift` | `istio-cni` | `security.openshift.io`: `use` of the `privileged` SecurityContextConstraints |
+| `global.platform: openshift` | `ztunnel`, created only here | `security.openshift.io`: `use` of the `privileged` SecurityContextConstraints |
+| `global.pilotCertProvider` other than `istiod`, `custom` or `none`, or `istiod.env.EXTERNAL_CA` set | `istiod-clusterrole-istio-system` | `certificates.k8s.io`: `certificatesigningrequests` and their `/approval`, `/status`: `update`, `create`, `get`, `delete`, `watch`. `approve` on the signers of `global.certSigners` |
+| `istiod.env.ENABLE_CLUSTER_TRUST_BUNDLE_API: true` | `istiod-clusterrole-istio-system` | `certificates.k8s.io`: `clustertrustbundles`, all verbs but `patch`. `attest` on the signer `istio.io/istiod-ca` |
+| `istiod.taint.enabled: true` | `istiod-clusterrole-istio-system` | `core`: `patch` on `nodes` |
+
+### Hook role
+| Role | Used by | API groups | Resources | Verbs |
+|------|---------|------------|-----------|-------|
+| Role `istio-patch-pss`, in the release namespace | the `pre-install` and `pre-upgrade` hook Job that labels the namespace, see `ENABLE_PRIVILEGED_PSS` | `core` | `namespaces`: the release namespace only | `get`, `patch` |
+
+The Role is not created on OpenShift, where the hook is not used.
+
+To check a release against this section, read the installed roles and look for `*`. The command has to print nothing. A role left from an earlier version stays on the cluster, so read the roles themselves and not the chart:
+
+```bash
+{ kubectl get clusterrole istio-cni istio-cni-ambient istio-cni-repair-role istio-reader-clusterrole-istio-system \
+    istiod-clusterrole-istio-system istiod-gateway-controller-istio-system istiod-webhook-rbac ztunnel --ignore-not-found -o json
+  kubectl get role istiod istio-patch-pss -n istio-system --ignore-not-found -o json; } \
+  | jq -r '.items[]? // . | select(any(.rules[]?; ((.apiGroups // []) + (.resources // []) + (.verbs // [])) | index("*"))) | .kind + "/" + .metadata.name'
+```
+
+If istiod does not become Ready and its log has `forbidden`, see [Troubleshooting](troubleshooting.md#istiod-is-not-ready-and-its-log-says-forbidden).
 
 ## Monitoring
 `MONITORING_ENABLED` defaults to `true`, and the release then carries a `ServiceMonitor`, two `PodMonitor`s, and two `GrafanaDashboard`s. Their CRDs have to be on the cluster first, otherwise the sync fails:

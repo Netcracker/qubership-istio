@@ -4,6 +4,11 @@ set -eux
 # Verifies the qubership RBAC narrowing applied by tweak/istiod-rbac/ on a live cluster:
 #   - webhook write access is scoped to istiod's own webhooks via resourceNames
 #     (tweak/istiod-rbac/istiod-clusterrole.yaml); list/watch stay cluster-wide;
+#   - the wildcards of the upstream ClusterRole are replaced with explicit lists
+#     (tweak/istiod-rbac/rules-*.yaml): istiod can still list and watch every Istio and
+#     Gateway API type, can update the status of ingresses and nothing more, and its log
+#     has no Forbidden errors. The same lists are checked in the templates by
+#     tests/rbac-no-wildcards.
 # Assert effective permissions through SubjectAccessReview, not rendered YAML.
 
 # istiod ServiceAccount name; "-<revision>" suffix is omitted in this distribution
@@ -59,5 +64,47 @@ assert_cannot update validatingwebhookconfigurations
 assert_cannot patch  "validatingwebhookconfigurations/${VALIDATOR}"
 
 echo "OK: webhook RBAC narrowed to istiod's own configurations"
+
+# ---------------------------------------------------------------------------
+# 2. No wildcards: the explicit lists of tweak/istiod-rbac/rules-*.yaml are enough for istiod.
+# ---------------------------------------------------------------------------
+# Istio configuration types, all of them must be listed and watched.
+ISTIO_TYPES="
+destinationrules.networking.istio.io envoyfilters.networking.istio.io gateways.networking.istio.io
+proxyconfigs.networking.istio.io serviceentries.networking.istio.io sidecars.networking.istio.io
+virtualservices.networking.istio.io workloadentries.networking.istio.io workloadgroups.networking.istio.io
+authorizationpolicies.security.istio.io peerauthentications.security.istio.io requestauthentications.security.istio.io
+telemetries.telemetry.istio.io trafficextensions.extensions.istio.io wasmplugins.extensions.istio.io"
+for type in ${ISTIO_TYPES}; do
+  assert_can list  "${type}"
+  assert_can watch "${type}"
+done
+
+# Gateway API types: only those whose CRD is installed, the standard channel has fewer than istiod knows.
+GATEWAY_API_TYPES="
+backendtlspolicies.gateway.networking.k8s.io gatewayclasses.gateway.networking.k8s.io gateways.gateway.networking.k8s.io
+grpcroutes.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io listenersets.gateway.networking.k8s.io
+referencegrants.gateway.networking.k8s.io tcproutes.gateway.networking.k8s.io tlsroutes.gateway.networking.k8s.io
+udproutes.gateway.networking.k8s.io xbackends.gateway.networking.x-k8s.io xbackendtrafficpolicies.gateway.networking.x-k8s.io"
+for type in ${GATEWAY_API_TYPES}; do
+  if kubectl get crd "${type}" > /dev/null 2>&1; then
+    assert_can list  "${type}"
+    assert_can watch "${type}"
+  else
+    echo "SKIP: CRD ${type} is not installed"
+  fi
+done
+
+# ingresses/status was "*"; istiod only updates the status.
+assert_can    update ingresses.networking.k8s.io --subresource=status
+assert_can    patch  ingresses.networking.k8s.io --subresource=status
+assert_cannot delete ingresses.networking.k8s.io --subresource=status
+assert_cannot create ingresses.networking.k8s.io --subresource=status
+
+# A missing permission shows up as a Forbidden error of an informer in the log of istiod.
+if kubectl -n "${ISTIO_NAMESPACE}" logs -l app=istiod --tail=-1 2>&1 | grep -i forbidden; then
+  fail "istiod logs contain 'forbidden'"
+fi
+echo "OK: no wildcards, istiod can read every type it needs"
 
 echo "All istiod-rbac checks passed"
