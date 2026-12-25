@@ -373,8 +373,7 @@ kubectl get pods -n istio-system -l app=ztunnel -o wide
 `DESIRED` equals the number of nodes without the control-plane labels, and no agent pod is on a control-plane node. The plugin is gone from such a node when this prints nothing and `/var/run/istio-cni/` holds no `istio-cni-kubeconfig`:
 
 ```bash
-kubectl debug node/<control-plane node> -it -n istio-system --image=<image>
-chroot /host
+kubectl debug node/<control-plane node> -it -n istio-system --image=<image> --profile=sysadmin -- chroot /host
 grep -l istio-cni /etc/cni/net.d/*
 ls /var/run/istio-cni/
 ```

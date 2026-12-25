@@ -63,8 +63,7 @@ Ambient node agent shutting down - should stop cleanup? true
 4. To repair a node without installing Istio, first remove the `istio-cni` entry from the `plugins` list of the CNI configuration in `/etc/cni/net.d`, and only then delete `/var/run/istio-cni/istio-cni-kubeconfig`. Never delete the kubeconfig alone: the node then refuses every pod, as described in [Logging](#logging). A node debug pod uses the host network, so it starts on such a node:
 
    ```bash
-   kubectl debug node/<node> -it -n kube-system --image=<image>
-   chroot /host
+   kubectl debug node/<node> -it -n kube-system --image=<image> --profile=sysadmin -- chroot /host
    grep -l istio-cni /etc/cni/net.d/*
    ```
 
