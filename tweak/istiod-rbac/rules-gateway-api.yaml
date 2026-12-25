@@ -1,0 +1,6 @@
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["backendtlspolicies", "gatewayclasses", "gateways", "grpcroutes", "httproutes", "listenersets", "referencegrants", "tcproutes", "tlsroutes", "udproutes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["gateway.networking.x-k8s.io"]
+    resources: ["xbackends", "xbackendtrafficpolicies"]
+    verbs: ["get", "list", "watch"]
