@@ -8,6 +8,7 @@ The following topics are covered in this chapter:
   * [Pods lose network after Istio is removed](#pods-lose-network-after-istio-is-removed)
   * [Gateways answer 503 after Istio is reinstalled](#gateways-answer-503-after-istio-is-reinstalled)
   * [Istio resources are rejected by the validating webhook](#istio-resources-are-rejected-by-the-validating-webhook)
+  * [istiod is not ready and its log says `forbidden`](#istiod-is-not-ready-and-its-log-says-forbidden)
 <!-- TOC -->
 
 If you face a problem that is not described here, refer to the Istio [common problems](https://istio.io/latest/docs/ops/common-problems/) and [ztunnel troubleshooting](https://istio.io/latest/docs/ambient/usage/troubleshoot-ztunnel/) guides.
@@ -99,3 +100,19 @@ As a solution, install Istio again. If it is not coming back, delete the leftove
 kubectl delete validatingwebhookconfiguration istio-validator-istio-system istiod-default-validator
 kubectl delete mutatingwebhookconfiguration istio-sidecar-injector --ignore-not-found
 ```
+
+## istiod is not ready and its log says `forbidden`
+
+The `istiod` pod does not become ready, or keeps running with errors in its log that name a resource it may not read:
+
+```bash
+kubectl logs -n istio-system deploy/istiod | grep -i forbidden
+```
+
+```text
+failed to list *v1.VirtualService: virtualservices.networking.istio.io is forbidden: User "system:serviceaccount:istio-system:istiod" cannot list resource "virtualservices" in API group "networking.istio.io" at the cluster scope
+```
+
+The permissions of istiod are the explicit lists of the `istiod-clusterrole-istio-system` ClusterRole, with no `*`. Istiod lacks a permission when the ClusterRole is older than the chart, or when a CRD that istiod watches is not in the list. A short burst of these lines while the old istiod pod is replaced during an upgrade is not an error.
+
+As a solution, compare the ClusterRole with the table in [RBAC](installation.md#rbac), and install or upgrade the chart again so that the roles are brought to the version of the chart. If the resource named in the log is missing from the table, report it as a defect: the list has to be extended.
