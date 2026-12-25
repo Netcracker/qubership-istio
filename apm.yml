@@ -1,0 +1,18 @@
+name: qubership-istio
+version: 1.0.0
+description: APM project for qubership-istio
+targets:
+  - claude
+  - copilot
+  - cursor
+dependencies:
+  apm:
+    - Netcracker/platform-ci-toolkit/agent-packages/openspec#8b8bb45c72c7d42161715648c8c4682506264274 # 0.3.0
+  mcp: []
+includes: auto
+scripts: {}
+devDependencies:
+  apm:
+    - Netcracker/qubership-ai-packages/agent-packages/english-us-developer-style#3eee3aa9452514738d1936e79cbeca1748046b74 # v1.2.0
+    - ./agent-packages/doc-updater/
+    - ./agent-packages/istio-dashboard-adapter/

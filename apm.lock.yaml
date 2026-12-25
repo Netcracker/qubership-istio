@@ -1,0 +1,903 @@
+lockfile_version: '4'
+apm_version: 0.39.1
+manifest_targets:
+- claude
+- copilot
+- cursor
+dependencies:
+- repo_url: _local/doc-updater
+  name: doc-updater
+  version: 1.0.0
+  package_type: apm_package
+  deployed_files:
+  - .agents/skills/doc-updater
+  - .agents/skills/doc-updater/SKILL.md
+  - .agents/skills/doc-updater/references/analysis-guide.md
+  - .agents/skills/doc-updater/references/doc-conventions.md
+  - .claude/skills/doc-updater
+  - .claude/skills/doc-updater/SKILL.md
+  - .claude/skills/doc-updater/references/analysis-guide.md
+  - .claude/skills/doc-updater/references/doc-conventions.md
+  deployed_file_hashes:
+    .agents/skills/doc-updater/SKILL.md: sha256:657824e39468a1d770e4fdae2f8759a0bf039bab05c6804863a92d3e0b8f50c8
+    .agents/skills/doc-updater/references/analysis-guide.md: sha256:bbff557b03acb678f0fbe2abbe61d1a2421822f71b55529adc8a2b536b142f27
+    .agents/skills/doc-updater/references/doc-conventions.md: sha256:2dc5fb2f726c6974e5bcc468a6ca3c119f31d44ea58bf8af5f79146efcf27bd5
+    .claude/skills/doc-updater/SKILL.md: sha256:657824e39468a1d770e4fdae2f8759a0bf039bab05c6804863a92d3e0b8f50c8
+    .claude/skills/doc-updater/references/analysis-guide.md: sha256:bbff557b03acb678f0fbe2abbe61d1a2421822f71b55529adc8a2b536b142f27
+    .claude/skills/doc-updater/references/doc-conventions.md: sha256:2dc5fb2f726c6974e5bcc468a6ca3c119f31d44ea58bf8af5f79146efcf27bd5
+  source: local
+  local_path: ./agent-packages/doc-updater/
+  content_hash: sha256:5385a17126775c6efed5f17871998d08f584b5d34552c3e0091abcf61e1df167
+  is_dev: true
+- repo_url: _local/istio-dashboard-adapter
+  name: istio-dashboard-adapter
+  version: 1.0.0
+  package_type: apm_package
+  deployed_files:
+  - .agents/skills/istio-dashboard-adapter
+  - .agents/skills/istio-dashboard-adapter/SKILL.md
+  - .claude/rules/istio-dashboard-adapter.md
+  - .claude/skills/istio-dashboard-adapter
+  - .claude/skills/istio-dashboard-adapter/SKILL.md
+  - .cursor/rules/istio-dashboard-adapter.mdc
+  - .github/instructions/istio-dashboard-adapter.instructions.md
+  deployed_file_hashes:
+    .agents/skills/istio-dashboard-adapter/SKILL.md: sha256:1e57b3a9a64a7b7823a35e16fe3528b5633e044d05d3b854d5620ba736051dcb
+    .claude/rules/istio-dashboard-adapter.md: sha256:be54469c3329755f99e3c4a2e82489a95daccb129d47bf501814ecc3f1b61948
+    .claude/skills/istio-dashboard-adapter/SKILL.md: sha256:1e57b3a9a64a7b7823a35e16fe3528b5633e044d05d3b854d5620ba736051dcb
+    .cursor/rules/istio-dashboard-adapter.mdc: sha256:892c75befe73cd8b9fb93c5fa0ee380ae6d2c2a1d787c0bda522a40fd4565079
+    .github/instructions/istio-dashboard-adapter.instructions.md: sha256:1160137b30b805616b77bb6402833aa3b753797f526523cdb889cb3777abe9c8
+  source: local
+  local_path: ./agent-packages/istio-dashboard-adapter/
+  content_hash: sha256:a3f692f4187ab02fcd134f2f625872e517c7478a0c1e17c988582c667f9633f5
+  is_dev: true
+- repo_url: netcracker/platform-ci-toolkit
+  materialization_repo_url: Netcracker/platform-ci-toolkit
+  name: openspec
+  host: github.com
+  resolved_commit: 8b8bb45c72c7d42161715648c8c4682506264274
+  resolved_ref: 8b8bb45c72c7d42161715648c8c4682506264274
+  version: 1.0.0
+  virtual_path: agent-packages/openspec
+  is_virtual: true
+  package_type: apm_package
+  content_hash: sha256:9852421209655b3a8bfdb21ef7db7d69d6c500df4fd490a46fe5686b31843772
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+- repo_url: netcracker/qubership-ai-packages
+  materialization_repo_url: Netcracker/qubership-ai-packages
+  name: english-us-developer-style
+  host: github.com
+  resolved_commit: 3eee3aa9452514738d1936e79cbeca1748046b74
+  resolved_ref: 3eee3aa9452514738d1936e79cbeca1748046b74
+  version: 2.1.0
+  virtual_path: agent-packages/english-us-developer-style
+  is_virtual: true
+  package_type: apm_package
+  deployed_files:
+  - .agents/skills/english-developer-style
+  - .agents/skills/english-developer-style/LICENSE
+  - .agents/skills/english-developer-style/SKILL.md
+  - .claude/rules/english-developer-style.md
+  - .claude/skills/english-developer-style
+  - .claude/skills/english-developer-style/LICENSE
+  - .claude/skills/english-developer-style/SKILL.md
+  - .cursor/rules/english-developer-style.mdc
+  - .github/instructions/english-developer-style.instructions.md
+  deployed_file_hashes:
+    .agents/skills/english-developer-style/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .agents/skills/english-developer-style/SKILL.md: sha256:9fa75b769c101eb4f90927c80414e96c41ba6db1b10937dc612ebffaba8043fc
+    .claude/rules/english-developer-style.md: sha256:2da9f6889756beb319a6395f3f363826d144b9b48c97d742cfd1a89ce0017d58
+    .claude/skills/english-developer-style/LICENSE: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+    .claude/skills/english-developer-style/SKILL.md: sha256:9fa75b769c101eb4f90927c80414e96c41ba6db1b10937dc612ebffaba8043fc
+    .cursor/rules/english-developer-style.mdc: sha256:396ac43bf9e12c18dea727a4117ed8cf4ba149c8738d0843749a77225f6d446a
+    .github/instructions/english-developer-style.instructions.md: sha256:9d6a80245560b53d45836a08027fdf62418bf600bcabe0232939f95e70e0d94c
+  content_hash: sha256:a95c02d373f9a57a427818b75b5337f4fab60009340f7c76fbf88a1bec102d9c
+  is_dev: true
+  carried_licenses:
+  - path: .apm/skills/english-developer-style/LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-apply-change
+  host: github.com
+  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  version: unknown
+  virtual_path: skills/openspec-apply-change
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-apply-change
+  - .agents/skills/openspec-apply-change/LICENSE
+  - .agents/skills/openspec-apply-change/SKILL.md
+  - .claude/skills/openspec-apply-change
+  - .claude/skills/openspec-apply-change/LICENSE
+  - .claude/skills/openspec-apply-change/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-apply-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-apply-change/SKILL.md: sha256:02e0e203f76635d6bd382b6500908ab5ab319eac08dd55c1b5892c58278be5f8
+    .claude/skills/openspec-apply-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-apply-change/SKILL.md: sha256:02e0e203f76635d6bd382b6500908ab5ab319eac08dd55c1b5892c58278be5f8
+  content_hash: sha256:d2e78bd3703216f56e318de99eb1f09423c388f65b8969ce196eabd0887ddc1d
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-archive-change
+  host: github.com
+  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  version: unknown
+  virtual_path: skills/openspec-archive-change
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-archive-change
+  - .agents/skills/openspec-archive-change/LICENSE
+  - .agents/skills/openspec-archive-change/SKILL.md
+  - .claude/skills/openspec-archive-change
+  - .claude/skills/openspec-archive-change/LICENSE
+  - .claude/skills/openspec-archive-change/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-archive-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-archive-change/SKILL.md: sha256:53731ec8352481a6a5173d5fb5d65f11eaf21185a65db69eed01ab095881ed55
+    .claude/skills/openspec-archive-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-archive-change/SKILL.md: sha256:53731ec8352481a6a5173d5fb5d65f11eaf21185a65db69eed01ab095881ed55
+  content_hash: sha256:2f03257ebc1e057ef96fb63775441d9a2592e36a95b0d70cbf694b6908c2ebbb
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-explore
+  host: github.com
+  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  version: unknown
+  virtual_path: skills/openspec-explore
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-explore
+  - .agents/skills/openspec-explore/LICENSE
+  - .agents/skills/openspec-explore/SKILL.md
+  - .claude/skills/openspec-explore
+  - .claude/skills/openspec-explore/LICENSE
+  - .claude/skills/openspec-explore/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-explore/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-explore/SKILL.md: sha256:e373678f5849044063865dce01d18986cf8bbe876e38bdef84d25bd65c3b5d4a
+    .claude/skills/openspec-explore/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-explore/SKILL.md: sha256:e373678f5849044063865dce01d18986cf8bbe876e38bdef84d25bd65c3b5d4a
+  content_hash: sha256:8916213f98028ae605b56eb6f17581f86b9c65e6bfc5da0554e732cd71b22ba8
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-propose
+  host: github.com
+  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  version: unknown
+  virtual_path: skills/openspec-propose
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-propose
+  - .agents/skills/openspec-propose/LICENSE
+  - .agents/skills/openspec-propose/SKILL.md
+  - .claude/skills/openspec-propose
+  - .claude/skills/openspec-propose/LICENSE
+  - .claude/skills/openspec-propose/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-propose/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-propose/SKILL.md: sha256:87666f864531a9d4d4bbc8c9aebb76e0f474176c8f5ddacd47ece5ac1137db3b
+    .claude/skills/openspec-propose/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-propose/SKILL.md: sha256:87666f864531a9d4d4bbc8c9aebb76e0f474176c8f5ddacd47ece5ac1137db3b
+  content_hash: sha256:c45883f9448a31655de01a89207f24bc2fc606bd32781fa2e232c4e0ec321798
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-sync-specs
+  host: github.com
+  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  version: unknown
+  virtual_path: skills/openspec-sync-specs
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-sync-specs
+  - .agents/skills/openspec-sync-specs/LICENSE
+  - .agents/skills/openspec-sync-specs/SKILL.md
+  - .claude/skills/openspec-sync-specs
+  - .claude/skills/openspec-sync-specs/LICENSE
+  - .claude/skills/openspec-sync-specs/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-sync-specs/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-sync-specs/SKILL.md: sha256:e3dceca6227f6b9f014c6f367ecc2cf6df3a8d85ac3e031b49de06878d88b224
+    .claude/skills/openspec-sync-specs/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-sync-specs/SKILL.md: sha256:e3dceca6227f6b9f014c6f367ecc2cf6df3a8d85ac3e031b49de06878d88b224
+  content_hash: sha256:211d6b2141331516fb37ac3d0eb597008e39ee8411f10df4399517653cf7bcfb
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-update-change
+  host: github.com
+  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  version: unknown
+  virtual_path: skills/openspec-update-change
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-update-change
+  - .agents/skills/openspec-update-change/LICENSE
+  - .agents/skills/openspec-update-change/SKILL.md
+  - .claude/skills/openspec-update-change
+  - .claude/skills/openspec-update-change/LICENSE
+  - .claude/skills/openspec-update-change/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-update-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-update-change/SKILL.md: sha256:80c7e03c79c206ebf3d8190793226b3bdfe035a7ca15014acfed0d9d4e702c60
+    .claude/skills/openspec-update-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-update-change/SKILL.md: sha256:80c7e03c79c206ebf3d8190793226b3bdfe035a7ca15014acfed0d9d4e702c60
+  content_hash: sha256:1691477f7eb07d24b4dcec916b4941887a784692ecd3f31aafad0cf750bdab4a
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-verify-change
+  host: github.com
+  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  version: unknown
+  virtual_path: skills/openspec-verify-change
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-verify-change
+  - .agents/skills/openspec-verify-change/LICENSE
+  - .agents/skills/openspec-verify-change/SKILL.md
+  - .claude/skills/openspec-verify-change
+  - .claude/skills/openspec-verify-change/LICENSE
+  - .claude/skills/openspec-verify-change/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-verify-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-verify-change/SKILL.md: sha256:e92b816d2554e29140d167dd5ffc3f7c3c50d0fcc3743e58d4e6e65c4c00a678
+    .claude/skills/openspec-verify-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-verify-change/SKILL.md: sha256:e92b816d2554e29140d167dd5ffc3f7c3c50d0fcc3743e58d4e6e65c4c00a678
+  content_hash: sha256:4540b92ec2d99e7d233021a1b1028960cce6b0195ff6c1bf12a6847a8f32f121
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+deployments:
+- kind: project-relative
+  target: claude
+  value: .claude/rules/english-developer-style.md
+  runtime: null
+  scope: project
+  owners:
+  - netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  active_owner: netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  content_hash: sha256:2da9f6889756beb319a6395f3f363826d144b9b48c97d742cfd1a89ce0017d58
+- kind: project-relative
+  target: claude
+  value: .claude/rules/istio-dashboard-adapter.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/istio-dashboard-adapter/
+  active_owner: ./agent-packages/istio-dashboard-adapter/
+  content_hash: sha256:be54469c3329755f99e3c4a2e82489a95daccb129d47bf501814ecc3f1b61948
+- kind: project-relative
+  target: claude
+  value: .claude/skills/doc-updater
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/doc-updater/
+  active_owner: ./agent-packages/doc-updater/
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/doc-updater/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/doc-updater/
+  active_owner: ./agent-packages/doc-updater/
+  content_hash: sha256:657824e39468a1d770e4fdae2f8759a0bf039bab05c6804863a92d3e0b8f50c8
+- kind: project-relative
+  target: claude
+  value: .claude/skills/doc-updater/references/analysis-guide.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/doc-updater/
+  active_owner: ./agent-packages/doc-updater/
+  content_hash: sha256:bbff557b03acb678f0fbe2abbe61d1a2421822f71b55529adc8a2b536b142f27
+- kind: project-relative
+  target: claude
+  value: .claude/skills/doc-updater/references/doc-conventions.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/doc-updater/
+  active_owner: ./agent-packages/doc-updater/
+  content_hash: sha256:2dc5fb2f726c6974e5bcc468a6ca3c119f31d44ea58bf8af5f79146efcf27bd5
+- kind: project-relative
+  target: claude
+  value: .claude/skills/english-developer-style
+  runtime: null
+  scope: project
+  owners:
+  - netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  active_owner: netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/english-developer-style/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  active_owner: netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  content_hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+- kind: project-relative
+  target: claude
+  value: .claude/skills/english-developer-style/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  active_owner: netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  content_hash: sha256:9fa75b769c101eb4f90927c80414e96c41ba6db1b10937dc612ebffaba8043fc
+- kind: project-relative
+  target: claude
+  value: .claude/skills/istio-dashboard-adapter
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/istio-dashboard-adapter/
+  active_owner: ./agent-packages/istio-dashboard-adapter/
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/istio-dashboard-adapter/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/istio-dashboard-adapter/
+  active_owner: ./agent-packages/istio-dashboard-adapter/
+  content_hash: sha256:1e57b3a9a64a7b7823a35e16fe3528b5633e044d05d3b854d5620ba736051dcb
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-apply-change
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-apply-change
+  active_owner: fission-ai/openspec/skills/openspec-apply-change
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-apply-change/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-apply-change
+  active_owner: fission-ai/openspec/skills/openspec-apply-change
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-apply-change/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-apply-change
+  active_owner: fission-ai/openspec/skills/openspec-apply-change
+  content_hash: sha256:02e0e203f76635d6bd382b6500908ab5ab319eac08dd55c1b5892c58278be5f8
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-archive-change
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-archive-change
+  active_owner: fission-ai/openspec/skills/openspec-archive-change
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-archive-change/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-archive-change
+  active_owner: fission-ai/openspec/skills/openspec-archive-change
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-archive-change/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-archive-change
+  active_owner: fission-ai/openspec/skills/openspec-archive-change
+  content_hash: sha256:53731ec8352481a6a5173d5fb5d65f11eaf21185a65db69eed01ab095881ed55
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-explore
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-explore/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-explore/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: sha256:e373678f5849044063865dce01d18986cf8bbe876e38bdef84d25bd65c3b5d4a
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-propose
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-propose
+  active_owner: fission-ai/openspec/skills/openspec-propose
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-propose/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-propose
+  active_owner: fission-ai/openspec/skills/openspec-propose
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-propose/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-propose
+  active_owner: fission-ai/openspec/skills/openspec-propose
+  content_hash: sha256:87666f864531a9d4d4bbc8c9aebb76e0f474176c8f5ddacd47ece5ac1137db3b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-sync-specs
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-sync-specs
+  active_owner: fission-ai/openspec/skills/openspec-sync-specs
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-sync-specs/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-sync-specs
+  active_owner: fission-ai/openspec/skills/openspec-sync-specs
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-sync-specs/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-sync-specs
+  active_owner: fission-ai/openspec/skills/openspec-sync-specs
+  content_hash: sha256:e3dceca6227f6b9f014c6f367ecc2cf6df3a8d85ac3e031b49de06878d88b224
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-update-change
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-update-change
+  active_owner: fission-ai/openspec/skills/openspec-update-change
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-update-change/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-update-change
+  active_owner: fission-ai/openspec/skills/openspec-update-change
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-update-change/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-update-change
+  active_owner: fission-ai/openspec/skills/openspec-update-change
+  content_hash: sha256:80c7e03c79c206ebf3d8190793226b3bdfe035a7ca15014acfed0d9d4e702c60
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-verify-change
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-verify-change
+  active_owner: fission-ai/openspec/skills/openspec-verify-change
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-verify-change/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-verify-change
+  active_owner: fission-ai/openspec/skills/openspec-verify-change
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-verify-change/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-verify-change
+  active_owner: fission-ai/openspec/skills/openspec-verify-change
+  content_hash: sha256:e92b816d2554e29140d167dd5ffc3f7c3c50d0fcc3743e58d4e6e65c4c00a678
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/doc-updater
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/doc-updater/
+  active_owner: ./agent-packages/doc-updater/
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/doc-updater/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/doc-updater/
+  active_owner: ./agent-packages/doc-updater/
+  content_hash: sha256:657824e39468a1d770e4fdae2f8759a0bf039bab05c6804863a92d3e0b8f50c8
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/doc-updater/references/analysis-guide.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/doc-updater/
+  active_owner: ./agent-packages/doc-updater/
+  content_hash: sha256:bbff557b03acb678f0fbe2abbe61d1a2421822f71b55529adc8a2b536b142f27
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/doc-updater/references/doc-conventions.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/doc-updater/
+  active_owner: ./agent-packages/doc-updater/
+  content_hash: sha256:2dc5fb2f726c6974e5bcc468a6ca3c119f31d44ea58bf8af5f79146efcf27bd5
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/english-developer-style
+  runtime: null
+  scope: project
+  owners:
+  - netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  active_owner: netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/english-developer-style/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  active_owner: netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  content_hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/english-developer-style/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  active_owner: netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  content_hash: sha256:9fa75b769c101eb4f90927c80414e96c41ba6db1b10937dc612ebffaba8043fc
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/istio-dashboard-adapter
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/istio-dashboard-adapter/
+  active_owner: ./agent-packages/istio-dashboard-adapter/
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/istio-dashboard-adapter/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/istio-dashboard-adapter/
+  active_owner: ./agent-packages/istio-dashboard-adapter/
+  content_hash: sha256:1e57b3a9a64a7b7823a35e16fe3528b5633e044d05d3b854d5620ba736051dcb
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-apply-change
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-apply-change
+  active_owner: fission-ai/openspec/skills/openspec-apply-change
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-apply-change/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-apply-change
+  active_owner: fission-ai/openspec/skills/openspec-apply-change
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-apply-change/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-apply-change
+  active_owner: fission-ai/openspec/skills/openspec-apply-change
+  content_hash: sha256:02e0e203f76635d6bd382b6500908ab5ab319eac08dd55c1b5892c58278be5f8
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-archive-change
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-archive-change
+  active_owner: fission-ai/openspec/skills/openspec-archive-change
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-archive-change/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-archive-change
+  active_owner: fission-ai/openspec/skills/openspec-archive-change
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-archive-change/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-archive-change
+  active_owner: fission-ai/openspec/skills/openspec-archive-change
+  content_hash: sha256:53731ec8352481a6a5173d5fb5d65f11eaf21185a65db69eed01ab095881ed55
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-explore
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-explore/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-explore/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: sha256:e373678f5849044063865dce01d18986cf8bbe876e38bdef84d25bd65c3b5d4a
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-propose
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-propose
+  active_owner: fission-ai/openspec/skills/openspec-propose
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-propose/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-propose
+  active_owner: fission-ai/openspec/skills/openspec-propose
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-propose/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-propose
+  active_owner: fission-ai/openspec/skills/openspec-propose
+  content_hash: sha256:87666f864531a9d4d4bbc8c9aebb76e0f474176c8f5ddacd47ece5ac1137db3b
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-sync-specs
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-sync-specs
+  active_owner: fission-ai/openspec/skills/openspec-sync-specs
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-sync-specs/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-sync-specs
+  active_owner: fission-ai/openspec/skills/openspec-sync-specs
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-sync-specs/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-sync-specs
+  active_owner: fission-ai/openspec/skills/openspec-sync-specs
+  content_hash: sha256:e3dceca6227f6b9f014c6f367ecc2cf6df3a8d85ac3e031b49de06878d88b224
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-update-change
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-update-change
+  active_owner: fission-ai/openspec/skills/openspec-update-change
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-update-change/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-update-change
+  active_owner: fission-ai/openspec/skills/openspec-update-change
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-update-change/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-update-change
+  active_owner: fission-ai/openspec/skills/openspec-update-change
+  content_hash: sha256:80c7e03c79c206ebf3d8190793226b3bdfe035a7ca15014acfed0d9d4e702c60
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-verify-change
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-verify-change
+  active_owner: fission-ai/openspec/skills/openspec-verify-change
+  content_hash: null
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-verify-change/LICENSE
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-verify-change
+  active_owner: fission-ai/openspec/skills/openspec-verify-change
+  content_hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-verify-change/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-verify-change
+  active_owner: fission-ai/openspec/skills/openspec-verify-change
+  content_hash: sha256:e92b816d2554e29140d167dd5ffc3f7c3c50d0fcc3743e58d4e6e65c4c00a678
+- kind: project-relative
+  target: copilot
+  value: .github/instructions/english-developer-style.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  active_owner: netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  content_hash: sha256:9d6a80245560b53d45836a08027fdf62418bf600bcabe0232939f95e70e0d94c
+- kind: project-relative
+  target: copilot
+  value: .github/instructions/istio-dashboard-adapter.instructions.md
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/istio-dashboard-adapter/
+  active_owner: ./agent-packages/istio-dashboard-adapter/
+  content_hash: sha256:1160137b30b805616b77bb6402833aa3b753797f526523cdb889cb3777abe9c8
+- kind: project-relative
+  target: cursor
+  value: .cursor/rules/english-developer-style.mdc
+  runtime: null
+  scope: project
+  owners:
+  - netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  active_owner: netcracker/qubership-ai-packages/agent-packages/english-us-developer-style
+  content_hash: sha256:396ac43bf9e12c18dea727a4117ed8cf4ba149c8738d0843749a77225f6d446a
+- kind: project-relative
+  target: cursor
+  value: .cursor/rules/istio-dashboard-adapter.mdc
+  runtime: null
+  scope: project
+  owners:
+  - ./agent-packages/istio-dashboard-adapter/
+  active_owner: ./agent-packages/istio-dashboard-adapter/
+  content_hash: sha256:892c75befe73cd8b9fb93c5fa0ee380ae6d2c2a1d787c0bda522a40fd4565079
