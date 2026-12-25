@@ -185,9 +185,15 @@ jobs:
           echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
           echo "**Image tags**: ${TAGS}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build and push
+      # Two steps with the same inputs, because the token must be absent from
+      # the environment of a pull request run, not empty. docker-action logs in
+      # to ghcr.io when GITHUB_TOKEN is set, and the buildx setup inside it
+      # fails with "Parameter token or opts.auth is required" when GITHUB_TOKEN
+      # is set to an empty string. A pull request run has nothing to push.
+      - name: Build only
+        if: github.event_name == 'pull_request'
         uses: netcracker/qubership-workflow-hub/actions/docker-action@bea3f70f0a42c5e19af0ab3d5ea2d64b9114730c # v3.1.0
-        with:
+        with: &image-build
           ref: ${{ inputs.ref }}
           component: |
             [{
@@ -208,10 +214,13 @@ jobs:
           # of this repository comes from its push run. Renovate only needs the
           # build to prove the bump compiles, so its runs are dry too.
           dry-run: ${{ github.event_name == 'pull_request' || github.actor == 'renovate[bot]' }}
+
+      - name: Build and push
+        if: github.event_name != 'pull_request'
+        uses: netcracker/qubership-workflow-hub/actions/docker-action@bea3f70f0a42c5e19af0ab3d5ea2d64b9114730c # v3.1.0
+        with: *image-build
         env:
-          # Without the token docker-action does not log in to ghcr.io, and a
-          # pull request run has nothing to push.
-          GITHUB_TOKEN: ${{ github.event_name != 'pull_request' && secrets.GITHUB_TOKEN || '' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # This is the check the main ruleset is to require. Other events report
   # another name, so that they cannot satisfy it on the head commit of a pull
