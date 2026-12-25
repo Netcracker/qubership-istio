@@ -204,7 +204,7 @@ This distribution narrows the upstream `istiod` ClusterRole and the Istio reader
 - No Role or ClusterRole of the release has `*` in `apiGroups`, `resources` or `verbs`. Istio's configuration types and the Gateway API types are listed one by one, and `ingresses/status` allows `update` and `patch` only.
 - The groups `config.istio.io`, `authentication.istio.io` and `rbac.istio.io` are not granted for reading. They hold no resource that Istio 1.32 defines.
 
-A new Istio version can add a type. The build of this distribution stops when the upstream rules change, and a test of the rendered roles stops when the chart carries an Istio CRD that istiod cannot read.
+A new Istio version can add a type. A test of the rendered roles stops when the chart carries an Istio CRD that istiod cannot read, or when upstream gives a new Gateway API type a status rule. A Gateway API type without a status rule is not detected, so the list has to be compared with the upstream types by hand on an Istio update.
 
 The cluster-admin service account is needed only to install the chart: it creates the cluster-scoped roles, and an account can grant only the permissions it holds itself or may escalate to. The roles below are what the release itself runs with.
 

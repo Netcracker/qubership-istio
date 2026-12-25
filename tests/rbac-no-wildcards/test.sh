@@ -7,7 +7,7 @@ set -euo pipefail
 #     read the templates without rendering them;
 #   - the render, with the default values, with enableAnalysis and on OpenShift;
 #   - every Istio CRD of the chart is readable by istiod and by the reader role;
-#   - every Gateway API type istiod watches is readable by istiod.
+#   - istiod reads the known Gateway API types and every one it has a status rule for.
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
@@ -140,20 +140,27 @@ echo "OK: both roles read all $(wc -l < "${WORK}/istio-crds") Istio CRDs of the 
 
 # --- Completeness: Gateway API ---------------------------------------------------------------
 
+# A new type does not change the text of the wildcard rule that the tweak replaces. Upstream names
+# the types it writes the status of one by one, so those are taken from the rendered role. A type
+# without a status rule is not detected.
+docs "${WORK}/default.yaml" | jq -r --arg role "${ISTIOD_ROLE}" 'select(.kind == "ClusterRole" and .metadata.name == $role) | .rules[] | .apiGroups[]? as $g | select($g == "gateway.networking.k8s.io" or $g == "gateway.networking.x-k8s.io") | .resources[]? | select(endswith("/status")) | $g + "/" + rtrimstr("/status")' | sort -u > "${WORK}/status-types"
+[[ -s "${WORK}/status-types" ]] || fail "no Gateway API status rules found in ${ISTIOD_ROLE}"
+
+# The fixed list keeps the known types checked even if upstream drops their status rule.
+printf '%s\n' gateway.networking.k8s.io/{backendtlspolicies,gatewayclasses,gateways,grpcroutes,httproutes,listenersets,referencegrants,tcproutes,tlsroutes,udproutes} \
+  gateway.networking.x-k8s.io/{xbackends,xbackendtrafficpolicies} | sort -u - "${WORK}/status-types" > "${WORK}/gateway-types"
+
 missing=""
-for type in gateway.networking.k8s.io/backendtlspolicies gateway.networking.k8s.io/gatewayclasses gateway.networking.k8s.io/gateways \
-  gateway.networking.k8s.io/grpcroutes gateway.networking.k8s.io/httproutes gateway.networking.k8s.io/listenersets \
-  gateway.networking.k8s.io/referencegrants gateway.networking.k8s.io/tcproutes gateway.networking.k8s.io/tlsroutes \
-  gateway.networking.k8s.io/udproutes gateway.networking.x-k8s.io/xbackends gateway.networking.x-k8s.io/xbackendtrafficpolicies; do
+while read -r type; do
   group="${type%/*}"
   plural="${type#*/}"
   verbs="$(verbs_on "${WORK}/default.yaml" "${ISTIOD_ROLE}" "${group}" "${plural}")"
   for verb in get list watch; do
     [[ " ${verbs}" == *" ${verb} "* ]] || missing+="${ISTIOD_ROLE}: ${verb} ${plural}.${group}"$'\n'
   done
-done
+done < "${WORK}/gateway-types"
 if [[ -n "${missing}" ]]; then
   echo "${missing}" >&2
   fail "istiod cannot read a Gateway API type, see above"
 fi
-echo "OK: istiod reads all 12 Gateway API types"
+echo "OK: istiod reads all $(wc -l < "${WORK}/gateway-types") Gateway API types"
