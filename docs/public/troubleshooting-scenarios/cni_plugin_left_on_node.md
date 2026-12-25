@@ -11,7 +11,7 @@ When the agent stops while its DaemonSet still exists, it expects another agent 
 * the `istio-system` namespace or its pods were deleted instead of the release;
 * the new agent pod cannot start: its image cannot be pulled, Pod Security Admission rejects it, or a `nodeSelector` or taint keeps it off the node.
 
-To keep the agents off a node without leaving the plugin on it, use the node affinity, not the tolerations or a `nodeSelector`, see [Keep the node agents off control-plane nodes](../installation.md#keep-the-node-agents-off-control-plane-nodes).
+To keep the agents off a node without leaving the plugin on it, use the node affinity, not the tolerations or a `nodeSelector`, see [Keep the node agents off control-plane nodes](../installation.md#keep-the-node-agents-off-control-plane-nodes). The affinity does not repair a node that already kept the plugin, because only an agent running on that node removes it. Remove the affinity, wait until the agent on the node is ready, then set the affinity again.
 
 The plugin lets through only the agent's own pods, so that a new agent can always start and repair the node, and the pods of the namespaces in `cni.excludeNamespaces`.
 
@@ -63,8 +63,7 @@ Ambient node agent shutting down - should stop cleanup? true
 4. To repair a node without installing Istio, first remove the `istio-cni` entry from the `plugins` list of the CNI configuration in `/etc/cni/net.d`, and only then delete `/var/run/istio-cni/istio-cni-kubeconfig`. Never delete the kubeconfig alone: the node then refuses every pod, as described in [Logging](#logging). A node debug pod uses the host network, so it starts on such a node:
 
    ```bash
-   kubectl debug node/<node> -it --image=<image>
-   chroot /host
+   kubectl debug node/<node> -it -n kube-system --image=<image> --profile=sysadmin -- chroot /host
    grep -l istio-cni /etc/cni/net.d/*
    ```
 

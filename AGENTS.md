@@ -4,11 +4,11 @@ Guidance for AI coding agents in `qubership-istio`: an umbrella Helm chart for I
 
 ## Quick reference
 
-Run from the repository root. Tools as in CI: Helm 4, `yq` (mikefarah v4), `docker`, `kind`, `kubectl`; versions as pinned in `.github/workflows/`.
+Run from the repository root. Tools as in CI: Helm 4 at the version pinned in `.github/workflows/integration-test.yml`; `yq` (mikefarah v4) and `docker` from the `ubuntu-latest` runner; `kind` and `kubectl` as `helm/kind-action` installs them.
 
 | Task | Command | Passes when |
 |---|---|---|
-| Assemble | `helm dependency build helm-templates/qubership-istio` then `bash tweak/tweak.sh` | both exit 0; this order only |
+| Assemble | `helm dependency build helm-templates/qubership-istio` then `bash tweak/tweak.sh` | both exit 0; this order only; needs network access to `blob.istio.io`, where the subcharts are downloaded from |
 | Clean | `rm -rf helm-templates/qubership-istio/charts helm-templates/qubership-istio/Chart.lock helm-templates/qubership-istio/effective-images.yaml .tmp` | `git status --porcelain` lists no build output |
 | Template test | `bash tests/test-suite.sh ./helm-templates/qubership-istio <name>` | prints `Tests passed: <name>` |
 | Lint | `helm lint helm-templates/qubership-istio` | exit 0, ends with `0 chart(s) failed` |
@@ -98,7 +98,7 @@ A change is ready when all of these hold:
 2. For a change that needs a cluster, the tests of every `integration-test` leg pass: the IPv4 legs on kind, and the IPv6 and dual-stack legs in CI before the pull request leaves Draft.
 3. `git status --porcelain` lists only files you meant to change, with no `charts/`, `Chart.lock` or `effective-images.yaml`.
 4. For a changed parameter, `README.md` and `docs/public/installation.md` are updated.
-5. In the pull request, `Build Artifacts` is green when it runs. It does not run for changes only in the `paths-ignore` paths of `docker-publish.yml`; `AGENTS.md` is not among them.
+5. In the pull request, the `Tests-Result` check is green. It passes only when the chart build, the integration tests and the image build all succeed, and it runs on every pull request to `main`, including one that changes only documentation.
 6. The commit message is one line in Conventional Commits form without a scope: `fix: summary`, `docs: summary`.
 
 ## Links
