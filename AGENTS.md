@@ -4,11 +4,11 @@ Guidance for AI coding agents in `qubership-istio`: an umbrella Helm chart for I
 
 ## Quick reference
 
-Run from the repository root. Tools as in CI: Helm 4, `yq` (mikefarah v4), `docker`, `kind`, `kubectl`; versions as pinned in `.github/workflows/`.
+Run from the repository root. Tools as in CI: Helm 4 at the version pinned in `.github/workflows/integration-test.yml`; `yq` (mikefarah v4) and `docker` from the `ubuntu-latest` runner; `kind` and `kubectl` as `helm/kind-action` installs them.
 
 | Task | Command | Passes when |
 |---|---|---|
-| Assemble | `helm dependency build helm-templates/qubership-istio` then `bash tweak/tweak.sh` | both exit 0; this order only |
+| Assemble | `helm dependency build helm-templates/qubership-istio` then `bash tweak/tweak.sh` | both exit 0; this order only; needs network access to `blob.istio.io`, where the subcharts are downloaded from |
 | Clean | `rm -rf helm-templates/qubership-istio/charts helm-templates/qubership-istio/Chart.lock helm-templates/qubership-istio/effective-images.yaml .tmp` | `git status --porcelain` lists no build output |
 | Template test | `bash tests/test-suite.sh ./helm-templates/qubership-istio <name>` | prints `Tests passed: <name>` |
 | Lint | `helm lint helm-templates/qubership-istio` | exit 0, ends with `0 chart(s) failed` |
