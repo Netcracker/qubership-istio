@@ -10,11 +10,10 @@
 # Triggers, and why each one exists:
 #
 #   push (any branch)  : builds and publishes a dev image tagged after the
-#                        branch. Covers same-repo pull requests too, because a
-#                        PR branch lives in this repository.
-#   pull_request       : covers fork pull requests only. A fork gets no push
-#                        trigger, and its GITHUB_TOKEN cannot write packages,
-#                        so the build runs in dry-run mode.
+#                        branch.
+#   pull_request       : covers every pull request, from a branch of this
+#                        repository and from a fork. It validates the merge
+#                        result and runs in dry-run mode: nothing is published.
 #   workflow_call      : docker-release.yaml drives this same pipeline with an
 #                        explicit qubership-istio version.
 
@@ -41,24 +40,10 @@ on:
   push:
     branches:
       - '**'
-    paths-ignore:
-      - 'docs/**'
-      - 'CODE-OF-CONDUCT.md'
-      - 'CONTRIBUTING.md'
-      - 'LICENSE'
-      - 'README.md'
-      - 'SECURITY.md'
   pull_request:
     branches: [main]
     types:
       [opened, reopened, synchronize]
-    paths-ignore:
-      - 'docs/**'
-      - 'CODE-OF-CONDUCT.md'
-      - 'CONTRIBUTING.md'
-      - 'LICENSE'
-      - 'README.md'
-      - 'SECURITY.md'
 
 permissions: {}
 
@@ -72,12 +57,6 @@ jobs:
 
   helm-charts-build:
     name: "Assemble chart"
-    # A same-repo pull request is already built by the push trigger on its
-    # branch. Only fork pull requests need this event, so skip the duplicate.
-    # The two jobs below depend on this one, so the whole run no-ops.
-    if: >-
-      github.event_name != 'pull_request' ||
-      github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -206,9 +185,15 @@ jobs:
           echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
           echo "**Image tags**: ${TAGS}" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Build and push
-        uses: netcracker/qubership-workflow-hub/actions/docker-action@2ce06b6025299e677e945f75bd627b13e6b82e49 # v3.2.0
-        with:
+      # Two steps with the same inputs, because the token must be absent from
+      # the environment of a pull request run, not empty. docker-action logs in
+      # to ghcr.io when GITHUB_TOKEN is set, and the buildx setup inside it
+      # fails with "Parameter token or opts.auth is required" when GITHUB_TOKEN
+      # is set to an empty string. A pull request run has nothing to push.
+      - name: Build only
+        if: github.event_name == 'pull_request'
+        uses: netcracker/qubership-workflow-hub/actions/docker-action@4db2f6be38c74391f8206c813febc187f2b7afeb # v3.3.0
+        with: &image-build
           ref: ${{ inputs.ref }}
           component: |
             [{
@@ -224,11 +209,40 @@ jobs:
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.tags.outputs.tags }}
           registry: ghcr.io
-          # A fork PR cannot write packages, and renovate only needs the build
-          # to prove the bump compiles. Renovate is matched on github.actor,
-          # not on the pull_request payload: its branches live in this
-          # repository, so the gate above sends them down the push path, where
-          # there is no pull_request payload to read.
-          dry-run: ${{ github.event.pull_request.head.repo.fork || github.actor == 'renovate[bot]' }}
+          # A pull request run only proves the build works and never pushes an
+          # image: a fork cannot write packages, and the dev image of a branch
+          # of this repository comes from its push run. Renovate only needs the
+          # build to prove the bump compiles, so its runs are dry too.
+          dry-run: ${{ github.event_name == 'pull_request' || github.actor == 'renovate[bot]' }}
+
+      - name: Build and push
+        if: github.event_name != 'pull_request'
+        uses: netcracker/qubership-workflow-hub/actions/docker-action@4db2f6be38c74391f8206c813febc187f2b7afeb # v3.3.0
+        with: *image-build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # This is the check the main ruleset is to require. Other events report
+  # another name, so that they cannot satisfy it on the head commit of a pull
+  # request. Every result must be `success`: failure, cancelled and skipped all
+  # make it red. always() makes it report even when a job above did not run.
+  tests-result:
+    name: ${{ github.event_name == 'pull_request' && 'Tests-Result' || format('Tests-Result ({0})', github.event_name) }}
+    needs: [helm-charts-build, integration-test, multiplatform_build]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require every job to succeed
+        env:
+          HELM_CHARTS_BUILD: ${{ needs.helm-charts-build.result }}
+          INTEGRATION_TEST: ${{ needs.integration-test.result }}
+          IMAGE_BUILD: ${{ needs.multiplatform_build.result }}
+        run: |
+          echo "helm-charts-build: ${HELM_CHARTS_BUILD}"
+          echo "integration-test: ${INTEGRATION_TEST}"
+          echo "multiplatform_build: ${IMAGE_BUILD}"
+          if [ "${HELM_CHARTS_BUILD}" != "success" ] || [ "${INTEGRATION_TEST}" != "success" ] || [ "${IMAGE_BUILD}" != "success" ]; then
+            echo "::error::Every job must finish with success"
+            exit 1
+          fi
