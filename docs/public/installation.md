@@ -206,7 +206,7 @@ This distribution narrows the upstream `istiod` ClusterRole and the Istio reader
 
 A new Istio version can add a type. The build of this distribution stops when the upstream rules change, and a test of the rendered roles stops when the chart carries an Istio CRD that istiod cannot read.
 
-The cluster-admin service account is needed only to install the chart: it creates the cluster-scoped roles, which no narrower account may grant. The roles below are what the release itself runs with.
+The cluster-admin service account is needed only to install the chart: it creates the cluster-scoped roles, and an account can grant only the permissions it holds itself or may escalate to. The roles below are what the release itself runs with.
 
 The names are those of a release in `istio-system`. In the tables, "read" stands for `get`, `list` and `watch`, and `core` for the core API group.
 

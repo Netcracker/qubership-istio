@@ -6,7 +6,9 @@
 #   - inject the resourceNames-scoped istiod-webhook-rbac.yaml
 set -euo pipefail
 
-# In bash 5.2 an unquoted '&' in a replacement means the matched text; keep replacements literal.
+# In bash 5.2 an '&' in a replacement means the matched text; keep replacements literal.
+# The replacement in replace_rule is deliberately not quoted: bash 3.2, the one macOS ships,
+# keeps quotes around it as literal characters.
 shopt -u patsub_replacement 2> /dev/null || true
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,7 +29,7 @@ replace_rule() {
     echo "istiod-rbac: ${file}: rule '${rule}' found ${got} times, expected ${want}: upstream template changed, re-review RBAC" >&2
     exit 1
   fi
-  printf '%s' "${content//"${old}"/"${new}"}" > "${file}"
+  printf '%s' "${content//"${old}"/${new}}" > "${file}"
 }
 
 ISTIO_CONFIG="$(cat "${SCRIPT_DIR}/rules-istio-config.yaml")"

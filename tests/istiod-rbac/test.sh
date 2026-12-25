@@ -87,11 +87,14 @@ grpcroutes.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io listen
 referencegrants.gateway.networking.k8s.io tcproutes.gateway.networking.k8s.io tlsroutes.gateway.networking.k8s.io
 udproutes.gateway.networking.k8s.io xbackends.gateway.networking.x-k8s.io xbackendtrafficpolicies.gateway.networking.x-k8s.io"
 for type in ${GATEWAY_API_TYPES}; do
-  if kubectl get crd "${type}" > /dev/null 2>&1; then
+  # Only NotFound means the CRD is not installed; any other error is a failure of the check.
+  if crd_out="$(kubectl get crd "${type}" -o name 2>&1)"; then
     assert_can list  "${type}"
     assert_can watch "${type}"
-  else
+  elif [[ "${crd_out}" == *NotFound* ]]; then
     echo "SKIP: CRD ${type} is not installed"
+  else
+    fail "cannot read CRD ${type}: ${crd_out}"
   fi
 done
 
@@ -102,7 +105,12 @@ assert_cannot delete ingresses.networking.k8s.io --subresource=status
 assert_cannot create ingresses.networking.k8s.io --subresource=status
 
 # A missing permission shows up as a Forbidden error of an informer in the log of istiod.
-if kubectl -n "${ISTIO_NAMESPACE}" logs -l app=istiod --tail=-1 2>&1 | grep -i forbidden; then
+# The log is read first: when kubectl fails or prints nothing, grep would find nothing as well
+# and the check would pass without having looked at any log.
+ISTIOD_LOG="$(kubectl -n "${ISTIO_NAMESPACE}" logs -l app=istiod --tail=-1 2>&1)" \
+  || fail "cannot read the istiod logs: ${ISTIOD_LOG}"
+[ -n "${ISTIOD_LOG}" ] || fail "the istiod logs are empty"
+if printf '%s\n' "${ISTIOD_LOG}" | grep -i forbidden; then
   fail "istiod logs contain 'forbidden'"
 fi
 echo "OK: no wildcards, istiod can read every type it needs"
