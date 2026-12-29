@@ -7,292 +7,186 @@ This reference describes the format conventions, templates, and style rules used
 - [General style rules](#general-style-rules)
 - [Table of Contents in documents](#table-of-contents-in-documents)
 - [Parameter tables](#parameter-tables)
-- [Feature documentation template](#feature-documentation-template)
-- [Monitoring documentation template](#monitoring-documentation-template)
-- [Troubleshooting documentation template](#troubleshooting-documentation-template)
+- [New page template](#new-page-template)
+- [Troubleshooting documentation](#troubleshooting-documentation)
 - [Cross-references and links](#cross-references-and-links)
 - [Image references](#image-references)
 - [installation.md structure](#installationmd-structure)
-- [architecture.md structure](#architecturemd-structure)
 
 ---
 
 ## General Style Rules
 
-1. Use Title Case for all headings.
-2. Use standard Markdown. No HTML unless required for complex tables.
-3. Start each document with a Table of Contents as a bulleted list of anchor links (see below).
-4. Use `#` for top-level headings, `##` for sections, `###` for subsections.
-5. Use fenced code blocks with language tags: ` ```yaml `, ` ```bash `, ` ```shell `.
-6. Notes use bold prefix: `**Note**: Your note text here.` or `**Note!** Your note text here.`
-7. Parameter names in prose use backtick formatting: `global.tls.enabled`.
-8. Keep line lengths reasonable — no hard wrap, but break at logical points.
-9. Do not add trailing whitespace or extra blank lines at end of file.
+1. Headings use sentence case, as in `docs/public/installation.md` and `docs/public/troubleshooting.md`, not Title Case. Do not rename existing headings: links point to their anchors.
+2. Use standard Markdown. No HTML unless required for complex tables. The ToC markers are HTML comments.
+3. Use the heading levels of the file you edit.
+4. Use fenced code blocks with language tags: ` ```yaml `, ` ```bash `, ` ```text `.
+5. Notes use bold prefix: `**Note**: Your note text here.`
+6. Parameter names in prose use backtick formatting: `global.nodeTuning.enabled`.
+7. Keep line lengths reasonable — no hard wrap, but break at logical points.
+8. Do not add trailing whitespace or extra blank lines at end of file.
 
 ## Table of Contents in Documents
 
-Docs use an HTML comment-wrapped ToC block:
+Some pages start with a ToC between HTML comments. Update it when you add, rename, or remove a heading. Do not add a ToC to an existing page that has none.
+
+The marker and bullet style differ between files, so keep the style of the file. `docs/public/installation.md` uses `-` bullets and a closing `<!-- /TOC -->`:
 
 ```markdown
 <!-- TOC -->
+- [Prerequisites](#prerequisites)
+  - [Common](#common)
+<!-- /TOC -->
+```
 
-- [Section One](#section-one)
-  - [Subsection A](#subsection-a)
-  - [Subsection B](#subsection-b)
-- [Section Two](#section-two)
+`docs/public/troubleshooting.md` uses `*` bullets and the same marker twice:
 
+```markdown
+<!-- TOC -->
+* [Deployment problems](#deployment-problems)
+  * [Installation hangs on the pre-install hook](#installation-hangs-on-the-pre-install-hook)
 <!-- TOC -->
 ```
 
-When adding new sections, add corresponding ToC entries. Anchors are lowercase, spaces replaced with hyphens, special characters removed.
+Anchors are lowercase, spaces replaced with hyphens, special characters removed. A repeated heading gets a number, such as `#gateway-api-1`.
 
 ## Parameter Tables
 
-Parameter tables use standard markdown table syntax. Every table has exactly these five columns:
+There are three parameter tables. Each has its own columns.
+
+### General parameters
+
+`## General parameters` in `docs/public/installation.md` holds our own keys. It has five columns:
 
 ```markdown
 | Parameter | Type | Mandatory | Default value | Description |
-| --------- | ---- | --------- | ------------- | ----------- |
+|-----------|------|-----------|---------------|-------------|
 ```
 
-### Column Specifications
-
-- **Parameter**: Full dot-notation path (e.g., `global.tls.enabled`, `kafka.resources.limits.cpu`)
-- **Type**: One of `string`, `bool`, `int`, `json`, `yaml`, `[]string`, or a Kubernetes type link like `[Kubernetes Sec Context](https://pkg.go.dev/k8s.io/api/core/v1#SecurityContext)`
+- **Parameter**: Full dot-notation path (e.g., `global.nodeTuning.enabled`)
+- **Type**: One of `boolean`, `string`, `integer`, `object`
 - **Mandatory**: `yes` or `no`
-- **Default value**: The actual default, or `n/a` if none
-- **Description**: Starts with a verb — "Specifies ...", "Indicates whether ...", "Defines ..."
+- **Default value**: The actual default, or `unset` if none
+- **Description**: What the parameter does and what a user has to know before changing it
 
-### Section Organization
+### What the distribution presets
 
-Parameters in `installation.md` are grouped under `##` headings by component. Each component section has a single table:
+`### What the distribution presets` in `docs/public/installation.md` holds the values of the upstream charts that this chart sets. It has three columns:
 
 ```markdown
-## ComponentName
-
-| Parameter            | Type   | Mandatory | Default value | Description   |
-| -------------------- | ------ | --------- | ------------- | ------------- |
-| componentName.param1 | string | no        | default       | Specifies ... |
+| Value | Set to | Effect of changing it |
+|-------|--------|-----------------------|
 ```
 
-### Chart Structure in installation.md
+### Key Configuration in README.md
 
-`installation.md` contains **one unified parameter reference** for all Helm charts in the project. Parameters are grouped by component under `##` headings.
-
-**Before adding parameters, read `installation.md`'s Table of Contents** to discover the actual component sections for this project. Do not assume section names — they vary between projects.
-
-Common section types (names differ per project):
-
-- Cloud / global integration parameters
-- Operator deployment parameters
-- Primary data service parameters
-- Monitoring / metrics exporter parameters
-- UI component parameters
-- Replication / data movement parameters
-- Backup and restore parameters
-- Integration test parameters
-- CRD init / bootstrap job parameters
-
-When adding parameters, find the correct component section and append rows to the existing table. If a genuinely new component needs its own section, create a `##` heading in logical order matching the naming style already used in the file.
-
-## Feature Documentation Template
-
-Feature docs live in `docs/public/`. Use a kebab-case filename matching the feature name.
-
-### Minimal Template
+`## Key Configuration` in `README.md` has three columns:
 
 ```markdown
-# Feature Name
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+```
+
+A new or changed parameter goes to `README.md` and to `docs/public/installation.md` in the same commit, see `AGENTS.md`.
+
+## New Page Template
+
+User documentation lives in `docs/public/`, documentation for maintainers in `docs/internal/`. Use a kebab-case filename, such as `namespace-enrollment.md`. Add the page to the "Documentation" list in `README.md`.
+
+```markdown
+# Page title
 
 <!-- TOC -->
-
 - [Overview](#overview)
-- [Prerequisites](#prerequisites)
 - [Configuration](#configuration)
-  - [Installation Parameters Description](#installation-parameters-description)
-- [Usage](#usage)
 - [Limitations](#limitations)
+<!-- /TOC -->
 
-<!-- TOC -->
+## Overview
 
-# Overview
+What it does and when you need it.
 
-Brief description of what the feature does and why it's useful.
+## Configuration
 
-# Prerequisites
+How to enable and configure it, with real YAML from `values.yaml`.
 
-What must be in place before using this feature.
-
-# Configuration
-
-How to enable and configure the feature. Include relevant `values.yaml` snippets:
-
-` ``yaml
-featureName:
-  enabled: true
-  param1: value1 ` ``
-
-## Installation Parameters Description
-
-| Parameter           | Type | Mandatory | Default value | Description                              |
-| ------------------- | ---- | --------- | ------------- | ---------------------------------------- |
-| featureName.enabled | bool | no        | false         | Indicates whether to enable the feature. |
-
-# Usage
-
-Practical usage instructions and examples.
-
-# Limitations
+## Limitations
 
 Known limitations, caveats, or incompatibilities.
 ```
 
-### Conventions Observed in Existing Feature Docs
+A short page needs no ToC. Keep the parameter rows in `installation.md` and link to them from the page.
 
-- The overview section references the architecture or installation docs where appropriate
-- Configuration examples use real YAML from `values.yaml`
-- Cross-references to related features or troubleshooting use repo-root-relative links
-- Most feature docs include a ToC at the top if they have more than two sections
-- Simple features can be very brief — just Overview and Configuration
+## Troubleshooting Documentation
 
-## Monitoring Documentation Template
+`docs/public/troubleshooting.md` groups problems under `# Deployment problems` and `# Common problems`. Each problem is a `##` section that describes:
 
-Monitoring docs live in `docs/public/monitoring.md` (primary) and component-specific sections within it. Standalone monitoring docs for components (e.g., `docs/public/alerts.md`) follow this structure:
+1. The symptom, with the event or log line in a ` ```text ` block
+2. The cause
+3. The solution, starting with "As a solution", with the commands
 
-```markdown
-# Monitoring Topic
-
-## Overview
-
-Brief description of what is monitored.
-
-## Configuration
-
-How to enable the metrics, dashboards, or alerts.
-
-## Dashboards
-
-Description of dashboard panels.
-
-### Panel Section Name
-
-![Panel Screenshot](/docs/public/images/panel-name.png)
-
-- `metric_name` - Description of what this metric shows.
-
-## Alerts
-
-| Alert name | Severity | Description            |
-| ---------- | -------- | ---------------------- |
-| AlertName  | critical | What this alert means. |
-```
-
-### Conventions
-
-- Metrics are listed as bullet points with backtick-formatted metric names
-- Screenshots are stored in `docs/public/images/`
-- If screenshots aren't available for new metrics, note them with a TODO or describe in text
-
-## Troubleshooting Documentation Template
-
-Troubleshooting docs in `docs/public/troubleshooting.md` follow this per-issue structure:
+A problem that needs a longer procedure also gets a scenario page in `docs/public/troubleshooting-scenarios/`, such as `cni_plugin_left_on_node.md`:
 
 ```markdown
-## Issue Title
+# Problem title
 
-### Description
+## How it happens
 
-What the issue is and when it occurs.
+## Logging
 
-### Alerts
+## Troubleshooting procedure
 
-Which Prometheus alerts fire for this issue.
-
-### Stack Trace
-
-Typical log output or stack trace associated with this issue.
-
-### How to Solve
-
-Step-by-step resolution instructions.
-
-### Recommendations
-
-How to prevent recurrence or tune for resilience.
+## Prevention
 ```
 
-Scenario-specific troubleshooting lives in `docs/public/scenarios/`.
+Link the scenario from its section in `troubleshooting.md`.
 
 ## Cross-References and Links
 
-Use repo-root-relative paths for internal links:
+Internal links are relative to the file that holds them. Never start a link with a slash.
+
+From a page in `docs/public/`:
 
 ```markdown
-[Feature Name](/docs/public/feature-name.md)
-[Installation Guide](/docs/public/installation.md)
-[Backup Daemon](/docs/public/backup-daemon.md#configuration)
+[Installation](installation.md)
+[Sizing](../internal/hardware-sizing-model.md)
+[Quick Start](../../README.md#quick-start)
+```
+
+From `README.md`:
+
+```markdown
+[Installation Notes](docs/public/installation.md)
+```
+
+From a page in `docs/public/troubleshooting-scenarios/`:
+
+```markdown
+[Uninstall](../installation.md#uninstall)
 ```
 
 For external links, use full URLs:
 
 ```markdown
-[Apache Kafka](https://kafka.apache.org/)
-[Kubernetes Documentation](https://kubernetes.io/docs/concepts/...)
+[Istio Ambient Mesh](https://istio.io/latest/docs/ambient/)
 ```
-
-When adding a new feature doc, ensure it's referenced from:
-
-1. `installation.md` — in the prerequisites or parameters section if it has configurable params
-2. `architecture.md` — if it adds a new component or deployment variant
-3. Related feature docs — if it interacts with other features
 
 ## Image References
 
-Images are stored in `docs/public/images/` with subdirectories by topic:
-
-```
-docs/public/images/
-├── kafka-monitoring_*.png    # Kafka monitoring dashboard screenshots
-├── kafka-topics_*.png        # Kafka topics dashboard screenshots
-├── kmm-monitoring_*.jpg      # Mirror Maker monitoring screenshots
-└── ...
-```
-
-Reference format:
-
-```markdown
-![Alt Text](/docs/public/images/image-name.png)
-```
+The documentation has no images yet. Reference a new image relative to the file that holds the reference, never with a leading slash: `![Alt text](<folder>/<name>.png)`.
 
 ## installation.md Structure
 
-**Always read the actual file's ToC first.** The exact section names, component headings, and ordering vary by project.
+**Always read the actual file's ToC first.** The top-level sections are:
 
-Typical top-level structure (names will differ):
+1. **ToC**
+2. **Prerequisites** — common notes, Kubernetes, OpenShift, GKE, RBAC, monitoring
+3. **Best practices and recommendations** — HWE resource presets
+4. **Parameters** — "General parameters" and "Istio parameters" with "What the distribution presets"
+5. **Installation** — how to install and the post-deployment check
+6. **Upgrade**
+7. **Rollback**
+8. **Uninstall**
+9. **See also**
 
-1. **ToC** — `<!-- TOC -->` wrapped bullet list of anchor links
-2. Introductory / general information section
-3. **Prerequisites** — CRDs, permissions, pre-deployment resources, storage, cloud prerequisites
-4. Best practices and sizing recommendations
-5. **Parameters** — one unified section; one `##` heading per component
-6. **Installation** — step-by-step instructions with examples
-7. **Upgrade** — upgrade procedures and migration steps
-8. **Rollback**
-9. Additional features / advanced configuration
-10. Frequently asked questions
-
-When adding new parameters, find the appropriate component section (use `docs/README.md` to map file patterns to section names) and append rows to the existing table. If a genuinely new component needs its own section, create a `##` heading in logical order matching the naming style already in the file.
-
-## architecture.md Structure
-
-**Always read the actual file's ToC first.** Component names vary by project.
-
-Typical structure (names will differ):
-
-1. **ToC** — `<!-- TOC -->` wrapped bullet list
-2. **Overview** — description of the service and platform value
-3. **Delivery and Features** — bullet list of capabilities with cross-references to feature docs
-4. **Components** — one `##` section per major component
-5. **Supported Deployment Schemes** — HA, Non-HA, DR, managed cloud integrations
-
-When adding a new component, add a `##` section under the Components heading and add it to the Delivery and Features bullet list. Cross-reference the feature doc if one exists.
+Add rows to the existing tables. Create a new section only when no existing one fits.

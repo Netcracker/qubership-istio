@@ -19,15 +19,15 @@ dependencies:
   - .claude/skills/doc-updater/references/analysis-guide.md
   - .claude/skills/doc-updater/references/doc-conventions.md
   deployed_file_hashes:
-    .agents/skills/doc-updater/SKILL.md: sha256:657824e39468a1d770e4fdae2f8759a0bf039bab05c6804863a92d3e0b8f50c8
-    .agents/skills/doc-updater/references/analysis-guide.md: sha256:bbff557b03acb678f0fbe2abbe61d1a2421822f71b55529adc8a2b536b142f27
-    .agents/skills/doc-updater/references/doc-conventions.md: sha256:2dc5fb2f726c6974e5bcc468a6ca3c119f31d44ea58bf8af5f79146efcf27bd5
-    .claude/skills/doc-updater/SKILL.md: sha256:657824e39468a1d770e4fdae2f8759a0bf039bab05c6804863a92d3e0b8f50c8
-    .claude/skills/doc-updater/references/analysis-guide.md: sha256:bbff557b03acb678f0fbe2abbe61d1a2421822f71b55529adc8a2b536b142f27
-    .claude/skills/doc-updater/references/doc-conventions.md: sha256:2dc5fb2f726c6974e5bcc468a6ca3c119f31d44ea58bf8af5f79146efcf27bd5
+    .agents/skills/doc-updater/SKILL.md: sha256:443701dc63a5e1ce5c16dad9e46f0e7d5d6569d4f8a64e52d785c9f221f461e2
+    .agents/skills/doc-updater/references/analysis-guide.md: sha256:8939e4acd27a43a006a9c65c3bec6b1cb3c5bf0afa8848b08f26d2a0c3612d02
+    .agents/skills/doc-updater/references/doc-conventions.md: sha256:352c48a849bfe93e6fe0d2b32d9a2e0d3aadaf396dfec065d2492795991823d3
+    .claude/skills/doc-updater/SKILL.md: sha256:443701dc63a5e1ce5c16dad9e46f0e7d5d6569d4f8a64e52d785c9f221f461e2
+    .claude/skills/doc-updater/references/analysis-guide.md: sha256:8939e4acd27a43a006a9c65c3bec6b1cb3c5bf0afa8848b08f26d2a0c3612d02
+    .claude/skills/doc-updater/references/doc-conventions.md: sha256:352c48a849bfe93e6fe0d2b32d9a2e0d3aadaf396dfec065d2492795991823d3
   source: local
   local_path: ./agent-packages/doc-updater/
-  content_hash: sha256:5385a17126775c6efed5f17871998d08f584b5d34552c3e0091abcf61e1df167
+  content_hash: sha256:69cc6b7876b5df9c2890e56f516fe15e21b320e8a686a1e0556bf5b44663b2e0
   is_dev: true
 - repo_url: _local/istio-dashboard-adapter
   name: istio-dashboard-adapter
@@ -49,7 +49,7 @@ dependencies:
     .github/instructions/istio-dashboard-adapter.instructions.md: sha256:1160137b30b805616b77bb6402833aa3b753797f526523cdb889cb3777abe9c8
   source: local
   local_path: ./agent-packages/istio-dashboard-adapter/
-  content_hash: sha256:a3f692f4187ab02fcd134f2f625872e517c7478a0c1e17c988582c667f9633f5
+  content_hash: sha256:d2b55d4f5d6b2173846f10464d9b8847fe88a64b79091d37a1ee99bfb00f5bbd
   is_dev: true
 - repo_url: netcracker/platform-ci-toolkit
   materialization_repo_url: Netcracker/platform-ci-toolkit
@@ -342,7 +342,7 @@ deployments:
   owners:
   - ./agent-packages/doc-updater/
   active_owner: ./agent-packages/doc-updater/
-  content_hash: sha256:657824e39468a1d770e4fdae2f8759a0bf039bab05c6804863a92d3e0b8f50c8
+  content_hash: sha256:443701dc63a5e1ce5c16dad9e46f0e7d5d6569d4f8a64e52d785c9f221f461e2
 - kind: project-relative
   target: claude
   value: .claude/skills/doc-updater/references/analysis-guide.md
@@ -351,7 +351,7 @@ deployments:
   owners:
   - ./agent-packages/doc-updater/
   active_owner: ./agent-packages/doc-updater/
-  content_hash: sha256:bbff557b03acb678f0fbe2abbe61d1a2421822f71b55529adc8a2b536b142f27
+  content_hash: sha256:8939e4acd27a43a006a9c65c3bec6b1cb3c5bf0afa8848b08f26d2a0c3612d02
 - kind: project-relative
   target: claude
   value: .claude/skills/doc-updater/references/doc-conventions.md
@@ -360,7 +360,7 @@ deployments:
   owners:
   - ./agent-packages/doc-updater/
   active_owner: ./agent-packages/doc-updater/
-  content_hash: sha256:2dc5fb2f726c6974e5bcc468a6ca3c119f31d44ea58bf8af5f79146efcf27bd5
+  content_hash: sha256:352c48a849bfe93e6fe0d2b32d9a2e0d3aadaf396dfec065d2492795991823d3
 - kind: project-relative
   target: claude
   value: .claude/skills/english-developer-style
@@ -612,7 +612,7 @@ deployments:
   owners:
   - ./agent-packages/doc-updater/
   active_owner: ./agent-packages/doc-updater/
-  content_hash: sha256:657824e39468a1d770e4fdae2f8759a0bf039bab05c6804863a92d3e0b8f50c8
+  content_hash: sha256:443701dc63a5e1ce5c16dad9e46f0e7d5d6569d4f8a64e52d785c9f221f461e2
 - kind: project-relative
   target: copilot
   value: .agents/skills/doc-updater/references/analysis-guide.md
@@ -621,7 +621,7 @@ deployments:
   owners:
   - ./agent-packages/doc-updater/
   active_owner: ./agent-packages/doc-updater/
-  content_hash: sha256:bbff557b03acb678f0fbe2abbe61d1a2421822f71b55529adc8a2b536b142f27
+  content_hash: sha256:8939e4acd27a43a006a9c65c3bec6b1cb3c5bf0afa8848b08f26d2a0c3612d02
 - kind: project-relative
   target: copilot
   value: .agents/skills/doc-updater/references/doc-conventions.md
@@ -630,7 +630,7 @@ deployments:
   owners:
   - ./agent-packages/doc-updater/
   active_owner: ./agent-packages/doc-updater/
-  content_hash: sha256:2dc5fb2f726c6974e5bcc468a6ca3c119f31d44ea58bf8af5f79146efcf27bd5
+  content_hash: sha256:352c48a849bfe93e6fe0d2b32d9a2e0d3aadaf396dfec065d2492795991823d3
 - kind: project-relative
   target: copilot
   value: .agents/skills/english-developer-style

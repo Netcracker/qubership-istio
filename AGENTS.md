@@ -46,7 +46,7 @@ Never:
 - Hardcode `istio-system` in templates, tweaks or tests.
 - Change the pinned commit SHAs in `uses:` lines of workflows. Renovate updates them.
 - Push to `main` or start `docker-release.yaml`. A human does both.
-- Edit `apm.lock.yaml` or the files deployed by `apm install` by hand. Change `apm.yml` or the source package, then run `apm install`.
+- Edit `apm.lock.yaml` or the files deployed by `apm install` by hand. To change them, run `apm install`, edit `apm.yml` or the source package, run `apm install` again, and commit the result.
 - Put ticket keys or links to internal systems into code, docs, commits or PR text. This repository is public.
 
 ## Generated and build outputs

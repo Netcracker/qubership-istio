@@ -9,21 +9,9 @@ Keep project documentation in sync with code changes. This skill analyzes staged
 
 The reason this skill exists is simple: documentation drift is one of the biggest sources of confusion and wasted time in software projects. By catching doc updates at commit time, every behavior change ships with its documentation in the same commit.
 
+**`AGENTS.md` is authoritative.** Read it first. Where this skill and `AGENTS.md` differ, `AGENTS.md` wins.
+
 Documentation updates should be performed using `english-developer-style` skill. If the skill is not available locally, notify the user and recommend installing it.
-
-## Self-Adaptation
-
-**Check this first on every invocation**: run `test -f docs/README.md && echo EXISTS || echo MISSING` to detect whether adaptation has already been performed.
-
-- **If `docs/README.md` EXISTS** — skip the adaptation block entirely and go straight to the workflow.
-- **If `docs/README.md` is MISSING** — perform adaptation now, before doing anything else:
-
-1. Infer the repository layout from the filesystem: read `README.md` and run `ls` on the root directory. If `AGENTS.md` exists (`test -f AGENTS.md && echo EXISTS || echo MISSING`), read it as supplementary context only — it is **not** authoritative and may be out of date.
-2. Run `find docs/ -type f -name '*.md' | sort` to enumerate actual doc files. If the output exceeds 120 files, note it to the user but use the full list.
-3. Create `docs/README.md` — a navigable index of the project's documentation. Do **not** modify `references/analysis-guide.md` or `references/doc-conventions.md`. The file must contain:
-   - **Navigation** section: a bulleted list with a clickable link to every doc file discovered in step 2, grouped by subdirectory (e.g., `docs/public/`, `docs/internal/`), with a one-line description for each file.
-   - **Project layout** section: the doc-file tree (without links) derived from the `find` output and filesystem inspection, annotated with short descriptions.
-4. After `docs/README.md` is created, continue with the normal workflow for this invocation.
 
 ---
 
@@ -39,27 +27,25 @@ Documentation updates should be performed using `english-developer-style` skill.
 
 ## Step 1: Discover Project Structure
 
-Read `docs/README.md` first — it is the primary source of truth for the documentation structure. It lists all doc files with descriptions and the project layout tree. Use it to understand which topics are already documented and what section names to use.
+Read `AGENTS.md`, then `README.md`. The "Documentation" list in `README.md` is the index of the documentation, and `README.md` also describes the components.
 
-Then run the following commands **in parallel** to get the current filesystem state (to catch any files not yet reflected in `docs/README.md`):
+Then run the following commands **in parallel** to get the current filesystem state (to catch any files that the "Documentation" list does not name):
 
 ```bash
-# All doc files — verify against docs/README.md and catch any new additions
+# All doc files
 find docs/ -type f -name '*.md' | sort
 
-# All Helm chart values files — primary source of new parameters
-find . -path './.git' -prune -o -name 'values.yaml' -print | grep -v '.git'
+# Values of the umbrella chart, the primary source of new parameters
+cat helm-templates/qubership-istio/values.yaml
 
-# Operator API type files — CRD spec changes create new parameters
-find . -path './.git' -prune -o -name '*_types.go' -print | grep -v '.git'
+# Chart templates and the patches of the upstream subcharts
+ls helm-templates/qubership-istio/templates/ tweak/
 ```
 
-Then **read the Table of Contents** of `docs/public/installation.md` and `docs/public/architecture.md`. These tell you:
+Then **read the Table of Contents** of `docs/public/installation.md` and `docs/public/troubleshooting.md`. These tell you:
 
-- Which components are already documented (so you know what section names to use when adding parameter rows)
-- Which components exist architecturally (so you know where to add new ones)
-
-Do not assume a fixed doc layout. Every project using this skill has a similar _shape_ (public docs, internal docs, installation params, architecture, monitoring, security) but different component names and feature files.
+- Which section names to use when adding parameter rows or installation notes
+- Which failures are already described
 
 ## Step 2: Analyze Changes
 
@@ -101,58 +87,48 @@ After classifying all changed files, if none of them fall into a documentation-r
 
 ### Detecting Refactors
 
-If the changes are purely internal — renaming private functions, restructuring code without changing behavior, updating dependencies without config changes — mention to the user that you detected a refactor and confirm no documentation updates are needed. Don't silently skip; the user should know you checked.
+If the changes are purely internal — restructuring a template or a script without changing the rendered output, updating dependencies without config changes — mention to the user that you detected a refactor and confirm no documentation updates are needed. Don't silently skip; the user should know you checked.
 
 ### Change Categories
 
-**Helm chart parameters** — Changes to any `values.yaml` under `*/charts/helm/*/`, Helm templates introducing new parameters, CRD type definitions with new spec fields.
+**Parameters** — A new or changed parameter in `helm-templates/qubership-istio/values.yaml`, its templates in `helm-templates/qubership-istio/templates/`, or a `tweak/<name>/` script.
 
-- Action: update parameter tables in `docs/public/installation.md` under the matching component section
-- Read `references/doc-conventions.md` for exact table format
+- Action: update the "Key Configuration" table in `README.md` AND the tables in `docs/public/installation.md` in the same commit, as `AGENTS.md` requires
+- In `docs/public/installation.md`, our own keys go to "General parameters". Subchart values and the upstream `global.*` values that this chart presets go to "What the distribution presets"
+- Read `references/doc-conventions.md` for the exact table formats
 
-**New feature** — A substantial new capability: new controller, new CRD feature field, new service component, new integration.
+**Monitoring** — Changes to the monitoring templates in `helm-templates/qubership-istio/templates/` or to the dashboards in `helm-templates/qubership-istio/dashboards/`.
 
-- Action: create a new feature doc in `docs/public/<feature-name>.md`
-- Cross-reference from `installation.md` if it has configurable parameters
-- Cross-reference from `architecture.md` if it adds a new component
+- Action: update the "Monitoring" sections of `README.md` and `docs/public/installation.md`
 
-**Existing feature change** — Modifications to behavior, configuration options, or defaults of an existing feature.
+**Installation and platforms** — Changes to prerequisites, install, upgrade, or uninstall steps, or to platform behavior.
 
-- Action: update the corresponding file in `docs/public/`
-- Also update `installation.md` parameter tables if params changed
+- Action: update the matching section of `docs/public/installation.md`
+- OpenShift Service Mesh goes to `docs/public/openshift-istio.md`
 
-**Metrics and monitoring** — Changes to Telegraf/Prometheus config, Grafana dashboard JSON/ConfigMaps in `monitoring/`, alert rules.
+**Namespace enrollment** — Changes to how a namespace or a workload joins the mesh.
 
-- Action: update `docs/public/monitoring.md` or `docs/public/alerts.md`
+- Action: update `docs/public/namespace-enrollment.md`
 
-**Architecture** — New components, changed component interactions, new deployment schemes, CRD structure changes.
+**Resource presets** — Changed requests or limits, or changed sizing advice.
 
-- Action: update `docs/public/architecture.md`
+- Action: update the HWE section of `docs/public/installation.md` and `docs/internal/hardware-sizing-model.md`
 
-**Installation / Prerequisites** — New dependencies, changed versions, new permissions, changed install steps.
+**Troubleshooting** — New failure modes or changed recovery procedures.
 
-- Action: update relevant sections in `docs/public/installation.md`
+- Action: update `docs/public/troubleshooting.md` and the scenario pages in `docs/public/troubleshooting-scenarios/`
 
-**Troubleshooting / Maintenance** — New failure modes, changed recovery procedures, new maintenance operations.
+**Build, test, and CI workflows** — Changes to how the chart or the image is built and tested, or to `.github/workflows/`.
 
-- Action: update `docs/public/troubleshooting.md` or the relevant scenario doc in `docs/public/scenarios/`
+- Action: update `AGENTS.md`
 
-**Security** — New auth mechanisms, TLS changes, new RBAC requirements.
+**New, moved, or deleted doc files** — A `.md` file under `docs/` is added, renamed, moved, or deleted.
 
-- Action: update `docs/public/security.md` or the relevant file under `docs/public/security/`
+- Action: update the "Documentation" list in `README.md`
 
-**Removed or deprecated parameters** — Parameters removed from `values.yaml`, CRD fields removed or deprecated, features disabled or deleted.
+**Removed or renamed parameters** — A documented parameter disappears or changes its name.
 
-- Action: remove or strike the parameter row from `installation.md`; if a feature doc exists, add a deprecation notice or remove the doc and clean up cross-references
-- Do not silently leave stale rows — incorrect documentation is worse than no documentation
-
-**Internal docs** — Changes to CI config, Makefile internals, operator development patterns, or dev workflows.
-
-- Action: update `docs/internal/developing.md` or `docs/internal/operator-guide.md` as appropriate
-
-**New or moved doc files** — A new `.md` file added under `docs/`, an existing doc file renamed or moved, or a doc file deleted.
-
-- Action: update `docs/README.md` — add, rename, or remove the corresponding entry in both the Navigation section and the Project layout tree
+- Action: stop and ask a human before editing anything. `AGENTS.md` treats the documented parameters as a contract
 
 ### Handling Unknown Parameter Details
 
@@ -183,15 +159,15 @@ Key principles:
 
 2. **Match the existing style.** Always read the target file before editing. Preserve heading hierarchy, table column widths, link conventions, and note formatting.
 
-3. **Always update the Table of Contents.** When adding new sections to a file, add corresponding ToC entries at the top of the file — whether or not the file already has a ToC.
+3. **Update the Table of Contents** only in files that already have one, in the marker and bullet style of that file.
 
 4. **Parameter tables**: see `references/doc-conventions.md` for the exact column spec and formatting rules. Do not guess the format from memory.
 
-5. **Feature docs**: use the feature documentation template defined in `references/doc-conventions.md` — do not invent structure from memory, as it is the single source of truth for templates and style.
+5. **New pages**: use the page templates defined in `references/doc-conventions.md` — do not invent structure from memory, as it is the single source of truth for templates and style.
 
-6. **Use repo-root-relative links** for cross-references: `[Feature Name](/docs/public/feature-name.md)`.
+6. **Links are relative to the file that holds them**, never with a leading slash. From a page in `docs/public/`: `[Installation](installation.md)`.
 
-7. **Image references**: `![Alt Text](/docs/public/images/path/to/image.png)`.
+7. **Image references** are relative to the file that holds them too.
 
 ## Step 5: Verify
 
@@ -199,15 +175,15 @@ After applying changes:
 
 - Read each modified file to confirm formatting is correct
 - Check that parameter table column separators are consistent
-- Verify cross-references point to existing files: for each internal link added or updated, confirm the target path exists with `find docs/ -name '<filename>'`
-- If new feature files were created, confirm they're referenced from `installation.md` (if they have parameters)
-- If any doc files were created, renamed, moved, or deleted, confirm `docs/README.md` reflects the current structure (Navigation links and Project layout tree)
-- Run `git diff -- docs/` to show the user what changed
+- For each relative link added or changed, confirm that the target resolves from the directory of the file that holds the link: `test -f <directory of the file>/<target without the anchor>`
+- Run `grep -rnE '\]\(/' README.md docs` and confirm that it prints nothing
+- For a parameter change, confirm that both `README.md` and `docs/public/installation.md` are updated
+- If any doc files were created, renamed, moved, or deleted, confirm that the "Documentation" list in `README.md` reflects the current structure
+- Run `git diff -- README.md AGENTS.md docs/` to show the user what changed
 
 ---
 
 ## Reference Files
 
-- `docs/README.md` — Navigable index of the project's doc files with descriptions; created during adaptation.
 - `references/doc-conventions.md` — Templates, table formats, and style rules. Read this before writing any doc.
 - `references/analysis-guide.md` — How to classify changed files and map them to documentation updates. Read this during Step 2.
