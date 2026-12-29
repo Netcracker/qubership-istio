@@ -1,0 +1,5 @@
+name: qubership-istio
+version: 1.0.0
+dependencies:
+  apm:
+  - Netcracker/platform-ci-toolkit/agent-packages/openspec
