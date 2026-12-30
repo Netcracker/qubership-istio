@@ -8,9 +8,10 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/utils.sh"
 
 PLAIN_NS=discovery-plain
 MESH_NS=discovery-mesh
+CREATED=()
 
 cleanup() {
-  kubectl delete namespace "${PLAIN_NS}" "${MESH_NS}" --ignore-not-found
+  [ "${#CREATED[@]}" -eq 0 ] || kubectl delete namespace "${CREATED[@]}" --ignore-not-found
 }
 trap cleanup EXIT
 
@@ -23,8 +24,10 @@ expect_absent() {  # namespace configmap
 
 # The unlabeled namespace comes first: istiod has handled it by the time the
 # labeled one gets its ConfigMap.
-kubectl create namespace "${PLAIN_NS}"
-kubectl create namespace "${MESH_NS}"
+for ns in "${PLAIN_NS}" "${MESH_NS}"; do
+  kubectl create namespace "${ns}"
+  CREATED+=("${ns}")
+done
 kubectl label namespace "${MESH_NS}" istio.io/dataplane-mode=ambient
 kubectl wait --for=create configmap/istio-ca-root-cert -n "${MESH_NS}" --timeout=60s
 # istiod writes istio-ca-crl right after istio-ca-root-cert.
