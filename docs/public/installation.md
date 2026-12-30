@@ -594,7 +594,7 @@ istiod:
 ```
 
 #### Upgrade from 1.8.1 or earlier
-These releases do not limit istiod. Prepare the cluster before the upgrade, or Gateways outside the mesh namespaces stop being served:
+These releases do not limit istiod. A running Gateway outside the mesh namespaces stops answering after the upgrade: its existing listeners go down too, and a restart of its pod does not bring them back. It answers again once its namespace matches a selector. Prepare the cluster before the upgrade:
 
 1. Find the namespaces that need the label or a selector:
 
