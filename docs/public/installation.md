@@ -20,6 +20,7 @@
   - [Istio parameters](#istio-parameters)
     - [What the distribution presets](#what-the-distribution-presets)
     - [Gateway cluster filtering](#gateway-cluster-filtering)
+    - [CA ConfigMaps only in mesh namespaces](#ca-configmaps-only-in-mesh-namespaces)
 - [Installation](#installation)
   - [Before you begin](#before-you-begin)
   - [On-prem](#on-prem)
@@ -558,6 +559,55 @@ To check a gateway, the cluster has to be in its config, also after a route chan
 
 ```bash
 istioctl proxy-config cluster deploy/<gateway>-istio -n <gateway namespace> | grep '<hostname>'
+```
+
+### CA ConfigMaps only in mesh namespaces
+By default istiod creates two ConfigMaps in every namespace, in the mesh or not, apart from a few system ones such as `kube-public`: `istio-ca-root-cert`, the root certificate that `ztunnel`, gateways and waypoints mount from their own namespace, and `istio-ca-crl`, the revocation list of a plugged-in CA, which is empty when there is none. To keep them out of the namespaces that do not use Istio:
+
+```yaml
+istiod:
+  env:
+    PILOT_ENABLE_CA_CRL: "false"
+  meshConfig:
+    discoverySelectors:
+      - matchLabels:
+          istio.io/dataplane-mode: ambient
+      - matchLabels:
+          kubernetes.io/metadata.name: istio-system
+```
+
+* **`PILOT_ENABLE_CA_CRL: "false"`** stops `istio-ca-crl` in all namespaces. Do not set it if the mesh uses a [plugged-in CA with a CRL](https://istio.io/v1.32/docs/tasks/security/cert-management/plugin-ca-cert/#revoking-certificates-with-a-crl): the proxies would no longer get the list of revoked certificates.
+* **`discoverySelectors`** limits istiod to the namespaces that match at least one selector. Keep the second one: it selects the release namespace, where `ztunnel` mounts `istio-ca-root-cert`. A namespace that gets the label later gets the ConfigMap then.
+
+`discoverySelectors` covers more than these ConfigMaps: istiod [ignores the other namespaces entirely](https://istio.io/v1.32/docs/ops/configuration/mesh/configuration-scoping/#discoveryselectors), with their Services, routes, Gateways and Istio resources. A Gateway there is not served, and a Service there cannot be a route backend or an extension provider. Add a selector for every such namespace, and for a namespace where only single pods have the `istio.io/dataplane-mode: ambient` label: the selectors read the labels of the namespace, not of its pods.
+
+istiod does not delete the ConfigMaps it created before. On a running cluster, remove them once, after the new istiod is rolled out:
+
+1. Wait for the rollout, then list the pods that mount the root certificate:
+
+   ```bash
+   kubectl rollout status deployment/istiod -n istio-system
+   kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{.spec.volumes[*].configMap.name}{"\n"}{end}' | grep istio-ca-root-cert
+   ```
+
+   Every namespace in the output has to match a selector. If one does not, add a selector for it first: without the ConfigMap its new pods do not start.
+
+2. Delete the ConfigMaps. If you added selectors, exclude their namespaces in `-l` as well:
+
+   ```bash
+   for ns in $(kubectl get namespaces -l 'istio.io/dataplane-mode!=ambient,kubernetes.io/metadata.name!=istio-system' -o jsonpath='{.items[*].metadata.name}'); do
+     kubectl delete configmap istio-ca-root-cert -n "$ns" --ignore-not-found
+   done
+   kubectl delete configmap -A --field-selector metadata.name=istio-ca-crl
+   ```
+
+   `istio-ca-crl` goes from the mesh namespaces too: gateways and waypoints mount it as optional.
+
+Check the result. The first command lists only the selected namespaces, the second finds nothing, also after a new namespace is created:
+
+```bash
+kubectl get configmap -A --field-selector metadata.name=istio-ca-root-cert
+kubectl get configmap -A --field-selector metadata.name=istio-ca-crl
 ```
 
 # Installation

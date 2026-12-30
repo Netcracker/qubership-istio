@@ -13,6 +13,8 @@ When creating new namespace that should be enrolled into Istio Ambient Mesh, spe
 * `istio.io/dataplane-mode`: `ambient`
 * `istio.io/use-waypoint`: `waypoint`
 
+If istiod is limited to the mesh namespaces with `discoverySelectors`, the first label also makes the namespace visible to istiod, see [CA ConfigMaps only in mesh namespaces](installation.md#ca-configmaps-only-in-mesh-namespaces).
+
 ## Existing Namespace Enrollment
 
 In order to enroll existing namespace into Istio Ambient Mesh follow the steps below:
