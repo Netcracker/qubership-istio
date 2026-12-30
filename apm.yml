@@ -7,7 +7,7 @@ targets:
   - cursor
 dependencies:
   apm:
-    - Netcracker/platform-ci-toolkit/agent-packages/openspec#8b8bb45c72c7d42161715648c8c4682506264274 # 0.3.0
+    - Netcracker/platform-ci-toolkit/agent-packages/openspec#a7f13782f5f55afc028da45e0404d8289023d4c3 # 0.5.0
   mcp: []
 includes: auto
 scripts: {}
