@@ -615,7 +615,21 @@ A healthy release carries no traffic on its own. Workloads reach the mesh only a
 # Upgrade
 Install and upgrade procedures are identical.
 
-Gateways and routes in namespaces without the `istio.io/dataplane-mode: ambient` label stop working after the upgrade. Before it, label these namespaces or add them to `istiod.meshConfig.discoverySelectors`.
+Gateways, routes, backend Services and individually labeled pods in namespaces without the `istio.io/dataplane-mode: ambient` label drop out of the mesh configuration after the upgrade. Before the upgrade, label these namespaces or add them to `istiod.meshConfig.discoverySelectors`. Your list replaces the default one, so keep both default entries:
+
+```yaml
+istiod:
+  meshConfig:
+    discoverySelectors:
+      - matchLabels:
+          istio.io/dataplane-mode: ambient
+      - matchLabels:
+          kubernetes.io/metadata.name: istio-system
+      - matchLabels:
+          kubernetes.io/metadata.name: <namespace>
+```
+
+To keep the previous behavior, set `discoverySelectors: []`. If you use your own CA with a revocation list, also set `istiod.env.PILOT_ENABLE_CA_CRL: "true"`, otherwise istiod stops updating the list.
 
 # Rollback
 Install the previous chart version, for example:
