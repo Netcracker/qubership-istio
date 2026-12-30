@@ -30,6 +30,7 @@ REQUIRE_DUAL_STACK="${REQUIRE_DUAL_STACK:-false}"
 
 GW_NAME=dual-stack-gw
 BACKEND_NAME=dual-stack-backend
+BACKEND_NS=dual-stack-backends
 DNS_PROBE_NAME=dual-stack-dns-probe
 AMBIENT_NS=dual-stack-ambient
 DNS_PROBE_HOST=dns-probe.dual-stack.test
@@ -41,14 +42,9 @@ CLIENT_POD=dual-stack-client
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/gateway.sh"
 
 cleanup() {
-  kubectl delete httproute "${BACKEND_NAME}" -n default --ignore-not-found
   kubectl delete gateways.gateway.networking.k8s.io "${GW_NAME}" -n "${ISTIO_NAMESPACE}" --ignore-not-found
-  kubectl delete service "${BACKEND_NAME}" -n default --ignore-not-found
-  kubectl delete deployment "${BACKEND_NAME}" -n default --ignore-not-found
   kubectl delete pod "${CLIENT_POD}" -n default --ignore-not-found
-  kubectl delete httproute "${DNS_PROBE_NAME}" -n default --ignore-not-found
-  kubectl delete serviceentry "${DNS_PROBE_NAME}" -n default --ignore-not-found
-  kubectl delete namespace "${AMBIENT_NS}" --ignore-not-found
+  kubectl delete namespace "${BACKEND_NS}" "${AMBIENT_NS}" --ignore-not-found
 }
 trap cleanup EXIT
 
@@ -177,10 +173,11 @@ kubectl wait --for=condition=Available deployment/istiod -n "${ISTIO_NAMESPACE}"
 # 1. Deploy gateway (north-south) + ambient (east-west) workloads
 # ===========================================================================
 # --- gateway side ---
+apply_backend_namespace
 kubectl create deployment "${BACKEND_NAME}" \
-  --image=mccutchen/go-httpbin:v2.15.0 --port=8080 -n default
-kubectl expose deployment "${BACKEND_NAME}" --port=80 --target-port=8080 -n default
-kubectl rollout status "deployment/${BACKEND_NAME}" -n default --timeout=120s
+  --image=mccutchen/go-httpbin:v2.15.0 --port=8080 -n "${BACKEND_NS}"
+kubectl expose deployment "${BACKEND_NAME}" --port=80 --target-port=8080 -n "${BACKEND_NS}"
+kubectl rollout status "deployment/${BACKEND_NAME}" -n "${BACKEND_NS}" --timeout=120s
 
 kubectl run "${CLIENT_POD}" \
   --image=curlimages/curl:8.5.0 --restart=Never -n default -- sleep 600

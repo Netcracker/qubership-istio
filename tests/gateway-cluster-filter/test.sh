@@ -156,6 +156,8 @@ ok "${FLAG}=${FLAG_DEFAULT} by default"
 # 1. Services, Gateway, route
 # ---------------------------------------------------------------------------
 kubectl create namespace "${NS}"
+# istiod sees only the ambient namespaces and the release namespace.
+kubectl label namespace "${NS}" istio.io/dataplane-mode=ambient
 kubectl create deployment routed --image=mccutchen/go-httpbin:v2.15.0 --port=8080 -n "${NS}"
 kubectl expose deployment routed --port=80 --target-port=8080 -n "${NS}"
 # Services without endpoints still get clusters.
@@ -163,6 +165,7 @@ kubectl create service clusterip unrouted --tcp=80:8080 -n "${NS}"
 kubectl create service clusterip referenced --tcp=80:8080 -n "${NS}"
 
 kubectl create namespace "${BULK_NS}"
+kubectl label namespace "${BULK_NS}" istio.io/dataplane-mode=ambient
 fixtures_create --set-string "services.namespace=${BULK_NS},services.prefix=bulk,services.from=1,services.to=${BULK_COUNT}"
 
 kubectl rollout status deployment/routed -n "${NS}" --timeout=120s

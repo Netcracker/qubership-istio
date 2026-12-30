@@ -7,8 +7,10 @@
 # Each test must set the following before sourcing this file:
 #
 #   GW_NAME            name of the Gateway resource
-#   BACKEND_NAME       name of the backend Deployment/Service + HTTPRoute (in ns default)
-#   DNS_PROBE_NAME     name of the DNS-probe ServiceEntry and its HTTPRoute (in ns default)
+#   BACKEND_NS         namespace of the backend, the routes and the ServiceEntry; the test
+#                      creates it with the ambient label, so that istiod sees it
+#   BACKEND_NAME       name of the backend Deployment/Service + HTTPRoute (in ns BACKEND_NS)
+#   DNS_PROBE_NAME     name of the DNS-probe ServiceEntry and its HTTPRoute (in ns BACKEND_NS)
 #   DNS_PROBE_HOST     hostname the ServiceEntry resolves
 #   DNS_PROBE_CLUSTER  Envoy cluster name for the probe (outbound|80||${DNS_PROBE_HOST})
 #   CLIENT_POD         name of the in-cluster curl client pod (in ns default)
@@ -30,7 +32,7 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: ${BACKEND_NAME}
-  namespace: default
+  namespace: ${BACKEND_NS}
 spec:
   parentRefs:
   - name: ${GW_NAME}
@@ -42,14 +44,14 @@ spec:
 EOF
   local status=""
   for i in $(seq 1 24); do
-    status=$(kubectl get httproute "${BACKEND_NAME}" -n default \
+    status=$(kubectl get httproute "${BACKEND_NAME}" -n "${BACKEND_NS}" \
       -o jsonpath='{.status.parents[0].conditions[?(@.type=="Accepted")].status}' 2>/dev/null)
     [ "${status}" = "True" ] && break
     echo "Waiting for HTTPRoute to be accepted (attempt ${i}/24)..."
     sleep 5
   done
   if [ "${status}" != "True" ]; then
-    kubectl get httproute "${BACKEND_NAME}" -n default -o yaml
+    kubectl get httproute "${BACKEND_NAME}" -n "${BACKEND_NS}" -o yaml
     fail "HTTPRoute not accepted"
   fi
 }
@@ -60,7 +62,7 @@ apiVersion: networking.istio.io/v1beta1
 kind: ServiceEntry
 metadata:
   name: ${DNS_PROBE_NAME}
-  namespace: default
+  namespace: ${BACKEND_NS}
 spec:
   hosts:
   - ${DNS_PROBE_HOST}
@@ -76,7 +78,7 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: ${DNS_PROBE_NAME}
-  namespace: default
+  namespace: ${BACKEND_NS}
 spec:
   parentRefs:
   - name: ${GW_NAME}
@@ -135,6 +137,12 @@ gw_wait_http_ok() {  # ip label
 # ztunnel runs on a distroless/static image (no shell), so its IP-family
 # behaviour can't be inspected from inside the pod — it is verified by actual
 # pod-to-pod connectivity. The helpers below operate in ${AMBIENT_NS}.
+
+# Create the labelled namespace of the gateway backend, so that istiod sees it.
+apply_backend_namespace() {
+  kubectl create namespace "${BACKEND_NS}"
+  kubectl label namespace "${BACKEND_NS}" istio.io/dataplane-mode=ambient
+}
 
 # Create an ambient-labelled namespace with a server (httpbin) + curl client.
 apply_ambient_workloads() {
