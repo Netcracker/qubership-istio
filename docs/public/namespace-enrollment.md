@@ -13,7 +13,7 @@ When creating new namespace that should be enrolled into Istio Ambient Mesh, spe
 * `istio.io/dataplane-mode`: `ambient`
 * `istio.io/use-waypoint`: `waypoint`
 
-If istiod is limited to the mesh namespaces with `discoverySelectors`, the first label also makes the namespace visible to istiod, see [CA ConfigMaps only in mesh namespaces](installation.md#ca-configmaps-only-in-mesh-namespaces).
+The first label also makes the namespace visible to istiod: without it, istiod does not serve the Gateways and routes of the namespace, see [CA ConfigMaps only in mesh namespaces](installation.md#ca-configmaps-only-in-mesh-namespaces).
 
 ## Existing Namespace Enrollment
 

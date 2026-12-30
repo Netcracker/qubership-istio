@@ -52,6 +52,8 @@ Restart existing workloads after labeling.
 | `ENABLE_PRIVILEGED_PSS` | `true` | Pre-install hook Job labels the release namespace `pod-security.kubernetes.io/enforce=privileged` (needed on Pod-Security-Admission clusters) |
 | `monitoring.scrapeInterval` | `15s` | Prometheus scrape interval |
 | `istiod.env.PILOT_FILTER_GATEWAY_CLUSTER_CONFIG` | `"true"` | `"true"` sends each gateway only the Envoy clusters of the Services it references, instead of every Service in the cluster, so gateway memory stops growing with the cluster. An `EnvoyFilter` that calls a Service by cluster name needs the Service in its `envoyfilter.istio.io/referenced-services` annotation, see [Gateway cluster filtering](docs/public/installation.md#gateway-cluster-filtering) |
+| `istiod.meshConfig.discoverySelectors` | `istio.io/dataplane-mode: ambient`, and the chart adds the release namespace | istiod sees only the namespaces that match a selector, and creates `istio-ca-root-cert` only there. An empty list selects every namespace, see [CA ConfigMaps only in mesh namespaces](docs/public/installation.md#ca-configmaps-only-in-mesh-namespaces) |
+| `istiod.env.PILOT_ENABLE_CA_CRL` | `"false"` | istiod does not create `istio-ca-crl`. Set `"true"` if the mesh uses a plugged-in CA with a certificate revocation list |
 | `istiod.*`, `ztunnel.*`, `cni.*` | see `values.yaml` | Pass any upstream Istio values under the subchart key |
 
 > When this chart is used as a sub-dependency of a parent chart, prefix all values with `qubership-istio.`
