@@ -19,13 +19,19 @@ upstream Istio's `pilot-dashboard.gen.json` and
 ## Install
 
 ```sh
-apm install ./agent-packages/istio-dashboard-adapter --target claude
+apm install
 ```
 
-This deploys the package's primitives into the consuming repo:
-the skill into `.claude/skills/` and the instruction into
-`.claude/rules/`, which Claude Code reads directly, so no `CLAUDE.md` is
-generated. Re-run it to pick up a new version.
+The root `apm.yml` lists this package, so this command deploys it together
+with the other skills: the skill into `.agents/skills/` and
+`.claude/skills/`, and the instruction into `.claude/rules/`,
+`.cursor/rules/` and `.github/instructions/`. Do not pass the package path
+to the command: that adds the package to `apm.yml` a second time.
+
+To change the package, run `apm install`, edit the files in this folder, run
+`apm install` again, and commit the result. The first run matters on a fresh
+clone: without it, the second one fails with "no trustworthy local deployment
+baseline".
 
 ## What you get
 
