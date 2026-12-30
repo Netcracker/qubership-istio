@@ -1,0 +1,19 @@
+{{- /*
+  Adds the release namespace to meshConfig.discoverySelectors.
+
+  istiod does not see a namespace that no selector matches, and ztunnel mounts the
+  istio-ca-root-cert ConfigMap, which istiod creates, from the release namespace.
+
+  A list set in the values replaces the default one, so the namespace is added here rather
+  than in the values: it stays selected whatever list the user sets. An empty list selects
+  every namespace and stays empty.
+
+  The zzx prefix runs this template after zzz_profile.yaml and zzy_descope_legacy.yaml,
+  which build the values, and before configmap.yaml, which reads meshConfig.
+*/ -}}
+{{- with (.Values.meshConfig).discoverySelectors -}}
+{{- $own := dict "matchLabels" (dict "kubernetes.io/metadata.name" $.Release.Namespace) -}}
+{{- if not (has $own .) -}}
+{{- $_ := set $.Values.meshConfig "discoverySelectors" (append . $own) -}}
+{{- end -}}
+{{- end -}}
