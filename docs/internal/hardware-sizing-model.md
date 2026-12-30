@@ -14,7 +14,7 @@ Cluster:
 - profile: `prod` or `dev`, the resource profile of `qubership-core-mesh-config` and the traffic class of section 1.2
 - nodeCount: worker nodes
 - envs: environments in the cluster; each one is a namespace with its own `qubership-core-mesh-config`, so its own public, private and egress gateways and its own waypoint
-- platformServices: Services not counted in envs of the namespaces istiod discovers: they enter its memory, ztunnel's and, without the flag, every gateway. By default `meshConfig.discoverySelectors` of this chart limits istiod to the ambient namespaces and `istio-system`; with an empty list it discovers every namespace
+- platformServices: Services of the cluster not counted in envs, in the mesh or not: istiod discovers every namespace, so they enter its memory, ztunnel's and, without the flag, every gateway. With `meshConfig.discoverySelectors` set, only the namespaces it selects count
 - platformPods: pods of the cluster not counted in envs, on the same terms
 - platformServicePorts, optional: ports of those Services together. Without it the model gives them the portsPerService of the environment
 - platformConfigObjects: Istio and Gateway API objects outside the environments, of the kinds configObjectsPerEnv counts
@@ -82,21 +82,17 @@ for GW in public-gateway private-gateway egress-gateway; do
   } | sort -u | wc -l
 done
 
-# platformServices, platformPods: what istiod discovers outside the environment namespaces, by default
-# istio-system and the ambient namespaces. Add to SEEN the namespaces of your own selectors, or all of
-# them if discoverySelectors is empty
+# platformServices, platformPods: everything in the cluster outside the environment namespaces
+# (with discoverySelectors, only the namespaces it selects)
 ENVS="env-1 env-2"
-SEEN="istio-system $(kubectl get namespaces -l istio.io/dataplane-mode=ambient -o jsonpath='{.items[*].metadata.name}')"
 for R in svc pods; do
-  kubectl get $R -A -o json | jq --arg envs "$ENVS" --arg seen "$SEEN" '
-    ($envs | split(" ")) as $e | ($seen | split(" ")) as $s
-    | [.items[] | select(.metadata.namespace | IN($s[]) and (IN($e[]) | not))] | length'
+  kubectl get $R -A -o json | jq --arg envs "$ENVS" '
+    ($envs | split(" ")) as $e | [.items[] | select(.metadata.namespace | IN($e[]) | not)] | length'
 done
 
 # platformServicePorts
-kubectl get svc -A -o json | jq --arg envs "$ENVS" --arg seen "$SEEN" '
-  ($envs | split(" ")) as $e | ($seen | split(" ")) as $s
-  | [.items[] | select(.metadata.namespace | IN($s[]) and (IN($e[]) | not)) | .spec.ports | length] | add'
+kubectl get svc -A -o json | jq --arg envs "$ENVS" '
+  ($envs | split(" ")) as $e | [.items[] | select(.metadata.namespace | IN($e[]) | not) | .spec.ports | length] | add'
 ```
 
 ---
@@ -114,7 +110,7 @@ servicePortsInCluster = envs * servicePortsPerEnv + platformServicePorts
 endpointsInCluster    = podsInCluster
 configObjectCount     = envs * configObjectsPerEnv + platformConfigObjects
 ```
-- podsInCluster and servicesInCluster count every pod and Service of the namespaces istiod discovers, in the mesh or not: by default the ambient namespaces and `istio-system`, with an empty `discoverySelectors` every namespace. ztunnel and istiod keep a workload for each of these pods, and a gateway without the flag sees every one of these Services and endpoints
+- podsInCluster and servicesInCluster count every pod and Service in every namespace, in the mesh or not: ztunnel and istiod keep a workload for each pod, and a gateway without the flag sees every Service and every endpoint
 - Every pod is an endpoint of one Service
 - Environments of different size: the sums over them in place of `envs *`
 
@@ -261,7 +257,7 @@ servicesInScope  = filterGatewayClusters ? referencedServices[gateway]          
 portsInScope     = filterGatewayClusters ? referencedServices[gateway] * portsPerService : servicePortsInCluster
 endpointsInScope = filterGatewayClusters ? referencedEndpoints[gateway]                  : endpointsInCluster
 ```
-- Without the flag (the istiod default; this chart turns it on) a gateway gets the clusters of all Services istiod discovers, whether its routes use them or not: by default those of the ambient namespaces and `istio-system`, with an empty `discoverySelectors` those of every namespace. Its memory grows with them, not with what it serves
+- Without the flag (the istiod default; this chart turns it on) a gateway gets the clusters of all Services in all namespaces, whether its routes use them or not. Its memory grows with the cluster, not with what it serves
 - With the flag, only Services the gateway references, with all their ports. Egress with only its fallback route references one Service
 - An EnvoyFilter that names a cluster directly (`envoy_grpc.cluster_name: outbound|...`) of a Service no route of the gateway points at keeps it through the `envoyfilter.istio.io/referenced-services` annotation, and that Service counts as referenced: see [Gateway cluster filtering](../public/installation.md#gateway-cluster-filtering)
 

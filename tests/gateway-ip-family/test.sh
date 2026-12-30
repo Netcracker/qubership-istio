@@ -32,7 +32,6 @@ set -eux
 
 GW_NAME=ip-family-gw
 BACKEND_NAME=ip-family-backend
-BACKEND_NS=ip-family-backends
 DNS_PROBE_NAME=ip-family-dns-probe
 DNS_PROBE_HOST=dns-probe.ip-family.test
 DNS_PROBE_CLUSTER="outbound|80||${DNS_PROBE_HOST}"
@@ -44,9 +43,14 @@ AMBIENT_NS=ip-family-ambient
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/lib/gateway.sh"
 
 cleanup() {
+  kubectl delete httproute "${BACKEND_NAME}" -n default --ignore-not-found
   kubectl delete gateways.gateway.networking.k8s.io "${GW_NAME}" -n "${ISTIO_NAMESPACE}" --ignore-not-found
+  kubectl delete service "${BACKEND_NAME}" -n default --ignore-not-found
+  kubectl delete deployment "${BACKEND_NAME}" -n default --ignore-not-found
   kubectl delete pod "${CLIENT_POD}" -n default --ignore-not-found
-  kubectl delete namespace "${BACKEND_NS}" "${AMBIENT_NS}" --ignore-not-found
+  kubectl delete httproute "${DNS_PROBE_NAME}" -n default --ignore-not-found
+  kubectl delete serviceentry "${DNS_PROBE_NAME}" -n default --ignore-not-found
+  kubectl delete namespace "${AMBIENT_NS}" --ignore-not-found
 }
 trap cleanup EXIT
 
@@ -74,11 +78,10 @@ EOF
 # ===========================================================================
 # Setup
 # ===========================================================================
-apply_backend_namespace
 kubectl create deployment "${BACKEND_NAME}" \
-  --image=mccutchen/go-httpbin:v2.15.0 --port=8080 -n "${BACKEND_NS}"
-kubectl expose deployment "${BACKEND_NAME}" --port=80 --target-port=8080 -n "${BACKEND_NS}"
-kubectl rollout status "deployment/${BACKEND_NAME}" -n "${BACKEND_NS}" --timeout=120s
+  --image=mccutchen/go-httpbin:v2.15.0 --port=8080 -n default
+kubectl expose deployment "${BACKEND_NAME}" --port=80 --target-port=8080 -n default
+kubectl rollout status "deployment/${BACKEND_NAME}" -n default --timeout=120s
 
 kubectl run "${CLIENT_POD}" \
   --image=curlimages/curl:8.5.0 --restart=Never -n default -- sleep 600

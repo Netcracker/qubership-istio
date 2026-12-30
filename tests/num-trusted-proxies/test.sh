@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -eux
 
-BACKEND_NS=xff-test-backend
-
 cleanup() {
+  kubectl delete httproute httpbin -n default --ignore-not-found
   kubectl delete gateways.gateway.networking.k8s.io xff-test -n "${ISTIO_NAMESPACE}" --ignore-not-found
-  kubectl delete namespace "${BACKEND_NS}" --ignore-not-found
+  kubectl delete service httpbin -n default --ignore-not-found
+  kubectl delete deployment httpbin -n default --ignore-not-found
 }
 trap cleanup EXIT
 
@@ -21,21 +21,18 @@ fi
 echo "OK: numTrustedProxies=${NUM_TRUSTED}"
 
 # --- 2. Deploy XFF test resources ---
-kubectl create namespace "${BACKEND_NS}"
-# istiod sees only the ambient namespaces and the release namespace.
-kubectl label namespace "${BACKEND_NS}" istio.io/dataplane-mode=ambient
 kubectl create deployment httpbin \
   --image=mccutchen/go-httpbin:v2.15.0 \
   --port=8080 \
-  -n "${BACKEND_NS}"
-kubectl expose deployment httpbin --port=80 --target-port=8080 -n "${BACKEND_NS}"
+  -n default
+kubectl expose deployment httpbin --port=80 --target-port=8080 -n default
 
-kubectl apply -f - <<EOF
+kubectl apply -f - <<'EOF'
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: xff-test
-  namespace: ${ISTIO_NAMESPACE}
+  namespace: istio-system
 spec:
   gatewayClassName: istio
   listeners:
@@ -47,16 +44,16 @@ spec:
         from: All
 EOF
 
-kubectl apply -f - <<EOF
+kubectl apply -f - <<'EOF'
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: httpbin
-  namespace: ${BACKEND_NS}
+  namespace: default
 spec:
   parentRefs:
   - name: xff-test
-    namespace: ${ISTIO_NAMESPACE}
+    namespace: istio-system
   rules:
   - backendRefs:
     - name: httpbin
@@ -64,12 +61,12 @@ spec:
 EOF
 
 # --- 3. Wait for XFF test resources ---
-kubectl rollout status deployment/httpbin -n "${BACKEND_NS}" --timeout=120s
+kubectl rollout status deployment/httpbin -n default --timeout=120s
 kubectl wait gateways.gateway.networking.k8s.io/xff-test -n "${ISTIO_NAMESPACE}" --for=condition=Programmed --timeout=120s
 kubectl rollout status deployment/xff-test-istio -n "${ISTIO_NAMESPACE}" --timeout=120s
 STATUS=""
 for i in $(seq 1 24); do
-  STATUS=$(kubectl get httproute httpbin -n "${BACKEND_NS}" \
+  STATUS=$(kubectl get httproute httpbin -n default \
     -o jsonpath='{.status.parents[0].conditions[?(@.type=="Accepted")].status}' 2>/dev/null)
   [ "${STATUS}" = "True" ] && { echo "HTTPRoute accepted"; break; }
   echo "Waiting for HTTPRoute to be accepted (attempt ${i}/24)..."
@@ -77,7 +74,7 @@ for i in $(seq 1 24); do
 done
 if [ "${STATUS}" != "True" ]; then
   echo "ERROR: HTTPRoute not accepted after timeout"
-  kubectl get httproute httpbin -n "${BACKEND_NS}" -o yaml
+  kubectl get httproute httpbin -n default -o yaml
   fail "HTTPRoute not accepted"
 fi
 

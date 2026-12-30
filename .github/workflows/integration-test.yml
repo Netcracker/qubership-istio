@@ -71,7 +71,7 @@ jobs:
       # Tests that only render templates need no cluster, so they run once here.
       - name: Run template tests
         run: |
-          for t in platform-defaults istiod-labels-probe istiod-injector-webhook custom-registry agent-security-context openshift-no-nad rbac-no-wildcards istiod-discovery-selectors; do
+          for t in platform-defaults istiod-labels-probe istiod-injector-webhook custom-registry agent-security-context openshift-no-nad rbac-no-wildcards; do
             bash tests/test-suite.sh ./helm-templates-extracted/qubership-istio "${t}"
           done
 
@@ -130,7 +130,7 @@ jobs:
           - name: functional
             ip_family: ipv4
             kind_config: tests/kind-ipv4.yaml
-            tests: gateway gateway-cluster-filter num-trusted-proxies rollout istiod-rbac node-inotify discovery-scope cni-exclude-namespaces patch-pss
+            tests: gateway gateway-cluster-filter num-trusted-proxies rollout istiod-rbac node-inotify cni-exclude-namespaces patch-pss
             require_dual_stack: "false"
     name: integration-test (${{ matrix.name }})
     steps:
@@ -216,6 +216,7 @@ jobs:
             --timeout 3m \
             --wait \
             --force-conflicts \
+            --set-json 'istiod.meshConfig.discoverySelectors=[]' \
             --set MONITORING_ENABLED=false
 
       # Run each named test explicitly (one test-suite invocation per test) so

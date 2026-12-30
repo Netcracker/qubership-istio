@@ -171,20 +171,17 @@ istiod:
     # docs/public/installation.md.
     PILOT_FILTER_GATEWAY_CLUSTER_CONFIG: "true"
 
-    # "false": istiod does not create the istio-ca-crl ConfigMap. Set "true" if the
-    # mesh uses a plugged-in CA with a certificate revocation list.
+    # istiod does not create the istio-ca-crl ConfigMap.
     PILOT_ENABLE_CA_CRL: "false"
 
   meshConfig:
     accessLogFile: "/dev/stdout"
-    # istiod sees only the namespaces that match a selector and creates the
-    # istio-ca-root-cert ConfigMap only there. The chart always adds the release
-    # namespace (tweak/istiod-select-release-namespace). A list set here replaces
-    # this one; an empty list selects every namespace. See "CA ConfigMaps only in
-    # mesh namespaces" in docs/public/installation.md.
+    # istiod works only with these namespaces. An empty list means all namespaces.
     discoverySelectors:
       - matchLabels:
           istio.io/dataplane-mode: ambient
+      - matchLabels:
+          kubernetes.io/metadata.name: istio-system
     defaultConfig:
       gatewayTopology:
         numTrustedProxies: 1
