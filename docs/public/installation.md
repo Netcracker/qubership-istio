@@ -399,6 +399,8 @@ The values below are set by this chart; everything else keeps the vanilla defaul
 | `istiod.gatewayClasses.istio.service.spec.type`                                                    | `ClusterIP`                                                            | Gateways created from the `istio` class get no cloud load balancer. Set `LoadBalancer` where one is wanted                                                                                                                                                                                                                                               |
 | `istiod.env.ISTIO_DUAL_STACK` and `istiod.meshConfig.defaultConfig.proxyMetadata.ISTIO_DUAL_STACK` | `"false"`                                                              | Dual-stack support. Both have to be changed together: the mesh config carries the flag into gateway pods, and only a restarted istiod reconciles existing gateways with it                                                                                                                                                                               |
 | `istiod.env.PILOT_FILTER_GATEWAY_CLUSTER_CONFIG`                                                   | `"true"`                                                               | `"true"` sends each gateway only the Envoy clusters of the Services it references, so gateway memory no longer grows with the number of Services in the cluster. An `EnvoyFilter` that calls a Service by cluster name needs the Service in its `envoyfilter.istio.io/referenced-services` annotation, see [Gateway cluster filtering](#gateway-cluster-filtering) |
+| `istiod.meshConfig.discoverySelectors` | `istio.io/dataplane-mode: ambient`, `istio-system` | istiod works only with namespaces labeled `istio.io/dataplane-mode: ambient` and with `istio-system`, and creates `istio-ca-root-cert` only there. `[]` selects all namespaces |
+| `istiod.env.PILOT_ENABLE_CA_CRL` | `"false"` | istiod does not create `istio-ca-crl`. Set `"true"` if you use your own CA with a revocation list |
 | `istiod.deploymentLabels`, `istiod.podLabels`                                                      | `name: istiod`, `app.kubernetes.io/component: controller`, `app.kubernetes.io/technology: go` | Labels on the istiod Deployment and its pods for deployment validators that require them. The pod selector does not use them |
 | `istiod.serviceLabels`                                                                             | `name: istiod`                                                         | Labels on the istiod Service. The vanilla chart has no such value; this chart adds it |
 | `istiod.livenessProbe`                                                                             | TCP check of port `8080`, 5 failures 10 s apart                        | Liveness probe of the `discovery` container, which the vanilla chart gives a readiness probe only. istiod opens port `8080` before it loads its configuration from the cluster, so a slow start does not trigger a restart. The vanilla chart has no such value; this chart adds it. `null` removes the probe |
@@ -612,6 +614,22 @@ A healthy release carries no traffic on its own. Workloads reach the mesh only a
 
 # Upgrade
 Install and upgrade procedures are identical.
+
+Gateways, routes, the Services they use, and individually labeled pods in namespaces without the `istio.io/dataplane-mode: ambient` label drop out of the mesh configuration after the upgrade. This includes Services that only `meshConfig.extensionProviders` or an `EnvoyFilter` refers to. Before the upgrade, label these namespaces or add them to `istiod.meshConfig.discoverySelectors`. Your list replaces the default one, so keep both default entries:
+
+```yaml
+istiod:
+  meshConfig:
+    discoverySelectors:
+      - matchLabels:
+          istio.io/dataplane-mode: ambient
+      - matchLabels:
+          kubernetes.io/metadata.name: istio-system
+      - matchLabels:
+          kubernetes.io/metadata.name: <namespace>
+```
+
+To keep the previous behavior, set `discoverySelectors: []`. If you use your own CA with a revocation list, also set `istiod.env.PILOT_ENABLE_CA_CRL: "true"`, otherwise istiod stops updating the list.
 
 # Rollback
 Install the previous chart version, for example:

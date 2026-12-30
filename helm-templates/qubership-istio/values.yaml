@@ -171,8 +171,17 @@ istiod:
     # docs/public/installation.md.
     PILOT_FILTER_GATEWAY_CLUSTER_CONFIG: "true"
 
+    # istiod does not create the istio-ca-crl ConfigMap.
+    PILOT_ENABLE_CA_CRL: "false"
+
   meshConfig:
     accessLogFile: "/dev/stdout"
+    # istiod works only with these namespaces. An empty list means all namespaces.
+    discoverySelectors:
+      - matchLabels:
+          istio.io/dataplane-mode: ambient
+      - matchLabels:
+          kubernetes.io/metadata.name: istio-system
     defaultConfig:
       gatewayTopology:
         numTrustedProxies: 1
