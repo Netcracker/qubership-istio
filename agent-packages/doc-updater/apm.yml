@@ -1,0 +1,4 @@
+name: doc-updater
+version: 1.0.0
+description: Analyzes code changes and updates the project documentation to match them.
+author: Qubership

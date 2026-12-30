@@ -1,0 +1,6 @@
+# APM records hashes of these files in apm.lock.yaml, so every checkout needs LF line endings
+agent-packages/** text eol=lf
+.agents/** text eol=lf
+.claude/** text eol=lf
+.cursor/** text eol=lf
+.github/instructions/** text eol=lf
