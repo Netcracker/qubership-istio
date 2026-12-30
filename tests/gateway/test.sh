@@ -34,6 +34,7 @@ curl_gw() {
 # 1. Deploy backend
 # ---------------------------------------------------------------------------
 kubectl create namespace "${BACKEND_NS}"
+kubectl label namespace "${BACKEND_NS}" istio.io/dataplane-mode=ambient
 
 kubectl create deployment backend \
   --image=mccutchen/go-httpbin:v2.15.0 \

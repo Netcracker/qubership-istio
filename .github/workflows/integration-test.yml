@@ -130,7 +130,7 @@ jobs:
           - name: functional
             ip_family: ipv4
             kind_config: tests/kind-ipv4.yaml
-            tests: gateway gateway-cluster-filter num-trusted-proxies rollout istiod-rbac node-inotify cni-exclude-namespaces patch-pss
+            tests: gateway gateway-cluster-filter discovery-defaults num-trusted-proxies rollout istiod-rbac node-inotify cni-exclude-namespaces patch-pss
             require_dual_stack: "false"
     name: integration-test (${{ matrix.name }})
     steps:
@@ -216,8 +216,9 @@ jobs:
             --timeout 3m \
             --wait \
             --force-conflicts \
-            --set-json 'istiod.meshConfig.discoverySelectors=[]' \
             --set MONITORING_ENABLED=false
+          # Some tests keep their backends in this namespace.
+          kubectl label namespace default istio.io/dataplane-mode=ambient
 
       # Run each named test explicitly (one test-suite invocation per test) so
       # no job depends on a wildcard. On the dual-stack cluster
