@@ -1,5 +1,5 @@
 lockfile_version: '4'
-apm_version: 0.39.1
+apm_version: 1.0.2
 manifest_targets:
 - claude
 - copilot
@@ -55,13 +55,13 @@ dependencies:
   materialization_repo_url: Netcracker/platform-ci-toolkit
   name: openspec
   host: github.com
-  resolved_commit: 8b8bb45c72c7d42161715648c8c4682506264274
-  resolved_ref: 8b8bb45c72c7d42161715648c8c4682506264274
+  resolved_commit: a7f13782f5f55afc028da45e0404d8289023d4c3
+  resolved_ref: a7f13782f5f55afc028da45e0404d8289023d4c3
   version: 1.0.0
   virtual_path: agent-packages/openspec
   is_virtual: true
   package_type: apm_package
-  content_hash: sha256:9852421209655b3a8bfdb21ef7db7d69d6c500df4fd490a46fe5686b31843772
+  content_hash: sha256:fc25c51d6ed74cccd32876f06991909b25cda3d07562253caff45b58d5c1af67
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -105,97 +105,10 @@ dependencies:
     hash: sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
 - repo_url: fission-ai/openspec
   materialization_repo_url: Fission-AI/OpenSpec
-  name: openspec-apply-change
-  host: github.com
-  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  version: unknown
-  virtual_path: skills/openspec-apply-change
-  is_virtual: true
-  depth: 2
-  resolved_by: netcracker/platform-ci-toolkit
-  package_type: claude_skill
-  deployed_files:
-  - .agents/skills/openspec-apply-change
-  - .agents/skills/openspec-apply-change/LICENSE
-  - .agents/skills/openspec-apply-change/SKILL.md
-  - .claude/skills/openspec-apply-change
-  - .claude/skills/openspec-apply-change/LICENSE
-  - .claude/skills/openspec-apply-change/SKILL.md
-  deployed_file_hashes:
-    .agents/skills/openspec-apply-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .agents/skills/openspec-apply-change/SKILL.md: sha256:02e0e203f76635d6bd382b6500908ab5ab319eac08dd55c1b5892c58278be5f8
-    .claude/skills/openspec-apply-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .claude/skills/openspec-apply-change/SKILL.md: sha256:02e0e203f76635d6bd382b6500908ab5ab319eac08dd55c1b5892c58278be5f8
-  content_hash: sha256:d2e78bd3703216f56e318de99eb1f09423c388f65b8969ce196eabd0887ddc1d
-  carried_licenses:
-  - path: LICENSE
-    source: LICENSE
-    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-- repo_url: fission-ai/openspec
-  materialization_repo_url: Fission-AI/OpenSpec
-  name: openspec-archive-change
-  host: github.com
-  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  version: unknown
-  virtual_path: skills/openspec-archive-change
-  is_virtual: true
-  depth: 2
-  resolved_by: netcracker/platform-ci-toolkit
-  package_type: claude_skill
-  deployed_files:
-  - .agents/skills/openspec-archive-change
-  - .agents/skills/openspec-archive-change/LICENSE
-  - .agents/skills/openspec-archive-change/SKILL.md
-  - .claude/skills/openspec-archive-change
-  - .claude/skills/openspec-archive-change/LICENSE
-  - .claude/skills/openspec-archive-change/SKILL.md
-  deployed_file_hashes:
-    .agents/skills/openspec-archive-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .agents/skills/openspec-archive-change/SKILL.md: sha256:53731ec8352481a6a5173d5fb5d65f11eaf21185a65db69eed01ab095881ed55
-    .claude/skills/openspec-archive-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .claude/skills/openspec-archive-change/SKILL.md: sha256:53731ec8352481a6a5173d5fb5d65f11eaf21185a65db69eed01ab095881ed55
-  content_hash: sha256:2f03257ebc1e057ef96fb63775441d9a2592e36a95b0d70cbf694b6908c2ebbb
-  carried_licenses:
-  - path: LICENSE
-    source: LICENSE
-    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-- repo_url: fission-ai/openspec
-  materialization_repo_url: Fission-AI/OpenSpec
-  name: openspec-explore
-  host: github.com
-  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  version: unknown
-  virtual_path: skills/openspec-explore
-  is_virtual: true
-  depth: 2
-  resolved_by: netcracker/platform-ci-toolkit
-  package_type: claude_skill
-  deployed_files:
-  - .agents/skills/openspec-explore
-  - .agents/skills/openspec-explore/LICENSE
-  - .agents/skills/openspec-explore/SKILL.md
-  - .claude/skills/openspec-explore
-  - .claude/skills/openspec-explore/LICENSE
-  - .claude/skills/openspec-explore/SKILL.md
-  deployed_file_hashes:
-    .agents/skills/openspec-explore/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .agents/skills/openspec-explore/SKILL.md: sha256:e373678f5849044063865dce01d18986cf8bbe876e38bdef84d25bd65c3b5d4a
-    .claude/skills/openspec-explore/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .claude/skills/openspec-explore/SKILL.md: sha256:e373678f5849044063865dce01d18986cf8bbe876e38bdef84d25bd65c3b5d4a
-  content_hash: sha256:8916213f98028ae605b56eb6f17581f86b9c65e6bfc5da0554e732cd71b22ba8
-  carried_licenses:
-  - path: LICENSE
-    source: LICENSE
-    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-- repo_url: fission-ai/openspec
-  materialization_repo_url: Fission-AI/OpenSpec
   name: openspec-propose
   host: github.com
-  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_commit: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  resolved_ref: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
   version: unknown
   virtual_path: skills/openspec-propose
   is_virtual: true
@@ -211,39 +124,105 @@ dependencies:
   - .claude/skills/openspec-propose/SKILL.md
   deployed_file_hashes:
     .agents/skills/openspec-propose/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .agents/skills/openspec-propose/SKILL.md: sha256:87666f864531a9d4d4bbc8c9aebb76e0f474176c8f5ddacd47ece5ac1137db3b
+    .agents/skills/openspec-propose/SKILL.md: sha256:b293df391b46cc3f8e2de010d87ba6798e6a63bef90436daf6d4469f7b7e9992
     .claude/skills/openspec-propose/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .claude/skills/openspec-propose/SKILL.md: sha256:87666f864531a9d4d4bbc8c9aebb76e0f474176c8f5ddacd47ece5ac1137db3b
-  content_hash: sha256:c45883f9448a31655de01a89207f24bc2fc606bd32781fa2e232c4e0ec321798
+    .claude/skills/openspec-propose/SKILL.md: sha256:b293df391b46cc3f8e2de010d87ba6798e6a63bef90436daf6d4469f7b7e9992
+  content_hash: sha256:857b3756a25c5f4013cf8da4a784436be1a2e2790c0134e60edca483cd571bb4
   carried_licenses:
   - path: LICENSE
     source: LICENSE
     hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
 - repo_url: fission-ai/openspec
   materialization_repo_url: Fission-AI/OpenSpec
-  name: openspec-sync-specs
+  name: openspec-explore
   host: github.com
-  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_commit: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  resolved_ref: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
   version: unknown
-  virtual_path: skills/openspec-sync-specs
+  virtual_path: skills/openspec-explore
   is_virtual: true
   depth: 2
   resolved_by: netcracker/platform-ci-toolkit
   package_type: claude_skill
   deployed_files:
-  - .agents/skills/openspec-sync-specs
-  - .agents/skills/openspec-sync-specs/LICENSE
-  - .agents/skills/openspec-sync-specs/SKILL.md
-  - .claude/skills/openspec-sync-specs
-  - .claude/skills/openspec-sync-specs/LICENSE
-  - .claude/skills/openspec-sync-specs/SKILL.md
+  - .agents/skills/openspec-explore
+  - .agents/skills/openspec-explore/LICENSE
+  - .agents/skills/openspec-explore/SKILL.md
+  - .agents/skills/openspec-explore/references/create-change.md
+  - .agents/skills/openspec-explore/references/project-recovery.md
+  - .claude/skills/openspec-explore
+  - .claude/skills/openspec-explore/LICENSE
+  - .claude/skills/openspec-explore/SKILL.md
+  - .claude/skills/openspec-explore/references/create-change.md
+  - .claude/skills/openspec-explore/references/project-recovery.md
   deployed_file_hashes:
-    .agents/skills/openspec-sync-specs/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .agents/skills/openspec-sync-specs/SKILL.md: sha256:e3dceca6227f6b9f014c6f367ecc2cf6df3a8d85ac3e031b49de06878d88b224
-    .claude/skills/openspec-sync-specs/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .claude/skills/openspec-sync-specs/SKILL.md: sha256:e3dceca6227f6b9f014c6f367ecc2cf6df3a8d85ac3e031b49de06878d88b224
-  content_hash: sha256:211d6b2141331516fb37ac3d0eb597008e39ee8411f10df4399517653cf7bcfb
+    .agents/skills/openspec-explore/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-explore/SKILL.md: sha256:2d80f94adb8c84721520170317a498e189109854d6ca473aed5fb680528dcd46
+    .agents/skills/openspec-explore/references/create-change.md: sha256:2b94bb3cc25cb5e348fa99f0a1d59a21048deae4d14023d9b1f5f9eb678b2644
+    .agents/skills/openspec-explore/references/project-recovery.md: sha256:72dbd6da8398e7bea1166e148b983c2ca851ab8acebb025bf0f998a92f9f8552
+    .claude/skills/openspec-explore/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-explore/SKILL.md: sha256:2d80f94adb8c84721520170317a498e189109854d6ca473aed5fb680528dcd46
+    .claude/skills/openspec-explore/references/create-change.md: sha256:2b94bb3cc25cb5e348fa99f0a1d59a21048deae4d14023d9b1f5f9eb678b2644
+    .claude/skills/openspec-explore/references/project-recovery.md: sha256:72dbd6da8398e7bea1166e148b983c2ca851ab8acebb025bf0f998a92f9f8552
+  content_hash: sha256:dbc69355be3f006bf2e1374efc9f191a3f118336f0570d26573d33e91115fafa
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-apply-change
+  host: github.com
+  resolved_commit: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  resolved_ref: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  version: unknown
+  virtual_path: skills/openspec-apply-change
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-apply-change
+  - .agents/skills/openspec-apply-change/LICENSE
+  - .agents/skills/openspec-apply-change/SKILL.md
+  - .claude/skills/openspec-apply-change
+  - .claude/skills/openspec-apply-change/LICENSE
+  - .claude/skills/openspec-apply-change/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-apply-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-apply-change/SKILL.md: sha256:db257a5123c9552bbc37da1c16bbfd388111d3e11c967d7b734aa05216e08e64
+    .claude/skills/openspec-apply-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-apply-change/SKILL.md: sha256:db257a5123c9552bbc37da1c16bbfd388111d3e11c967d7b734aa05216e08e64
+  content_hash: sha256:da29a621776a98575079689745ad948996d61a8c3ef4d68e02b458d9e21f01de
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-archive-change
+  host: github.com
+  resolved_commit: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  resolved_ref: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  version: unknown
+  virtual_path: skills/openspec-archive-change
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-archive-change
+  - .agents/skills/openspec-archive-change/LICENSE
+  - .agents/skills/openspec-archive-change/SKILL.md
+  - .claude/skills/openspec-archive-change
+  - .claude/skills/openspec-archive-change/LICENSE
+  - .claude/skills/openspec-archive-change/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-archive-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-archive-change/SKILL.md: sha256:f640747037f784e5efea61d85e6110339035480944513b50ff92301eb97e08c0
+    .claude/skills/openspec-archive-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-archive-change/SKILL.md: sha256:f640747037f784e5efea61d85e6110339035480944513b50ff92301eb97e08c0
+  content_hash: sha256:b49568c4be6f2c7c65cfa0ca8a078e5f4def58447651eaa8f1058dcf4c8277af
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -252,8 +231,8 @@ dependencies:
   materialization_repo_url: Fission-AI/OpenSpec
   name: openspec-update-change
   host: github.com
-  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_commit: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  resolved_ref: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
   version: unknown
   virtual_path: skills/openspec-update-change
   is_virtual: true
@@ -269,10 +248,10 @@ dependencies:
   - .claude/skills/openspec-update-change/SKILL.md
   deployed_file_hashes:
     .agents/skills/openspec-update-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .agents/skills/openspec-update-change/SKILL.md: sha256:80c7e03c79c206ebf3d8190793226b3bdfe035a7ca15014acfed0d9d4e702c60
+    .agents/skills/openspec-update-change/SKILL.md: sha256:1351cbf78f8662eeab888848a0f210ebddcb0bb3bbf7a94a978b4f93bff9fa6a
     .claude/skills/openspec-update-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .claude/skills/openspec-update-change/SKILL.md: sha256:80c7e03c79c206ebf3d8190793226b3bdfe035a7ca15014acfed0d9d4e702c60
-  content_hash: sha256:1691477f7eb07d24b4dcec916b4941887a784692ecd3f31aafad0cf750bdab4a
+    .claude/skills/openspec-update-change/SKILL.md: sha256:1351cbf78f8662eeab888848a0f210ebddcb0bb3bbf7a94a978b4f93bff9fa6a
+  content_hash: sha256:f3ef7e70b6d940c7c84136b49f9827d4eeec8dc4e4a93b02ab7083376c90cbcf
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -281,8 +260,8 @@ dependencies:
   materialization_repo_url: Fission-AI/OpenSpec
   name: openspec-verify-change
   host: github.com
-  resolved_commit: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
-  resolved_ref: 1cd87c4e811dbfe6f3bd380fe111aafa2fee017e
+  resolved_commit: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  resolved_ref: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
   version: unknown
   virtual_path: skills/openspec-verify-change
   is_virtual: true
@@ -298,10 +277,39 @@ dependencies:
   - .claude/skills/openspec-verify-change/SKILL.md
   deployed_file_hashes:
     .agents/skills/openspec-verify-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .agents/skills/openspec-verify-change/SKILL.md: sha256:e92b816d2554e29140d167dd5ffc3f7c3c50d0fcc3743e58d4e6e65c4c00a678
+    .agents/skills/openspec-verify-change/SKILL.md: sha256:dcb3bf9c19835f269e3df8009dc7c57baa9a5652cea5edef4a65c4b2814f086c
     .claude/skills/openspec-verify-change/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
-    .claude/skills/openspec-verify-change/SKILL.md: sha256:e92b816d2554e29140d167dd5ffc3f7c3c50d0fcc3743e58d4e6e65c4c00a678
-  content_hash: sha256:4540b92ec2d99e7d233021a1b1028960cce6b0195ff6c1bf12a6847a8f32f121
+    .claude/skills/openspec-verify-change/SKILL.md: sha256:dcb3bf9c19835f269e3df8009dc7c57baa9a5652cea5edef4a65c4b2814f086c
+  content_hash: sha256:7c87c03084b29c79f84e9820915762a2077d8301860649fb0a9bc84b76b28286
+  carried_licenses:
+  - path: LICENSE
+    source: LICENSE
+    hash: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+- repo_url: fission-ai/openspec
+  materialization_repo_url: Fission-AI/OpenSpec
+  name: openspec-sync-specs
+  host: github.com
+  resolved_commit: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  resolved_ref: 4f28a56a994ddbcdd647c1639036ab8c8b6d62a6
+  version: unknown
+  virtual_path: skills/openspec-sync-specs
+  is_virtual: true
+  depth: 2
+  resolved_by: netcracker/platform-ci-toolkit
+  package_type: claude_skill
+  deployed_files:
+  - .agents/skills/openspec-sync-specs
+  - .agents/skills/openspec-sync-specs/LICENSE
+  - .agents/skills/openspec-sync-specs/SKILL.md
+  - .claude/skills/openspec-sync-specs
+  - .claude/skills/openspec-sync-specs/LICENSE
+  - .claude/skills/openspec-sync-specs/SKILL.md
+  deployed_file_hashes:
+    .agents/skills/openspec-sync-specs/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .agents/skills/openspec-sync-specs/SKILL.md: sha256:282d66a928e6548bb70436e3dee129410a4b4a676a614934da84bda1a054a7e4
+    .claude/skills/openspec-sync-specs/LICENSE: sha256:2351e1e9ba9604dfdd59e4fe588bbe98ee227057094ba72be40b94357d6fcbb2
+    .claude/skills/openspec-sync-specs/SKILL.md: sha256:282d66a928e6548bb70436e3dee129410a4b4a676a614934da84bda1a054a7e4
+  content_hash: sha256:a3c171a1562533467fdf1cc4929d52f88edc3d8a249329f16556dfc0ae7a034c
   carried_licenses:
   - path: LICENSE
     source: LICENSE
@@ -432,7 +440,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-apply-change
   active_owner: fission-ai/openspec/skills/openspec-apply-change
-  content_hash: sha256:02e0e203f76635d6bd382b6500908ab5ab319eac08dd55c1b5892c58278be5f8
+  content_hash: sha256:db257a5123c9552bbc37da1c16bbfd388111d3e11c967d7b734aa05216e08e64
 - kind: project-relative
   target: claude
   value: .claude/skills/openspec-archive-change
@@ -459,7 +467,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-archive-change
   active_owner: fission-ai/openspec/skills/openspec-archive-change
-  content_hash: sha256:53731ec8352481a6a5173d5fb5d65f11eaf21185a65db69eed01ab095881ed55
+  content_hash: sha256:f640747037f784e5efea61d85e6110339035480944513b50ff92301eb97e08c0
 - kind: project-relative
   target: claude
   value: .claude/skills/openspec-explore
@@ -486,7 +494,25 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-explore
   active_owner: fission-ai/openspec/skills/openspec-explore
-  content_hash: sha256:e373678f5849044063865dce01d18986cf8bbe876e38bdef84d25bd65c3b5d4a
+  content_hash: sha256:2d80f94adb8c84721520170317a498e189109854d6ca473aed5fb680528dcd46
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-explore/references/create-change.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: sha256:2b94bb3cc25cb5e348fa99f0a1d59a21048deae4d14023d9b1f5f9eb678b2644
+- kind: project-relative
+  target: claude
+  value: .claude/skills/openspec-explore/references/project-recovery.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: sha256:72dbd6da8398e7bea1166e148b983c2ca851ab8acebb025bf0f998a92f9f8552
 - kind: project-relative
   target: claude
   value: .claude/skills/openspec-propose
@@ -513,7 +539,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-propose
   active_owner: fission-ai/openspec/skills/openspec-propose
-  content_hash: sha256:87666f864531a9d4d4bbc8c9aebb76e0f474176c8f5ddacd47ece5ac1137db3b
+  content_hash: sha256:b293df391b46cc3f8e2de010d87ba6798e6a63bef90436daf6d4469f7b7e9992
 - kind: project-relative
   target: claude
   value: .claude/skills/openspec-sync-specs
@@ -540,7 +566,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-sync-specs
   active_owner: fission-ai/openspec/skills/openspec-sync-specs
-  content_hash: sha256:e3dceca6227f6b9f014c6f367ecc2cf6df3a8d85ac3e031b49de06878d88b224
+  content_hash: sha256:282d66a928e6548bb70436e3dee129410a4b4a676a614934da84bda1a054a7e4
 - kind: project-relative
   target: claude
   value: .claude/skills/openspec-update-change
@@ -567,7 +593,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-update-change
   active_owner: fission-ai/openspec/skills/openspec-update-change
-  content_hash: sha256:80c7e03c79c206ebf3d8190793226b3bdfe035a7ca15014acfed0d9d4e702c60
+  content_hash: sha256:1351cbf78f8662eeab888848a0f210ebddcb0bb3bbf7a94a978b4f93bff9fa6a
 - kind: project-relative
   target: claude
   value: .claude/skills/openspec-verify-change
@@ -594,7 +620,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-verify-change
   active_owner: fission-ai/openspec/skills/openspec-verify-change
-  content_hash: sha256:e92b816d2554e29140d167dd5ffc3f7c3c50d0fcc3743e58d4e6e65c4c00a678
+  content_hash: sha256:dcb3bf9c19835f269e3df8009dc7c57baa9a5652cea5edef4a65c4b2814f086c
 - kind: project-relative
   target: copilot
   value: .agents/skills/doc-updater
@@ -702,7 +728,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-apply-change
   active_owner: fission-ai/openspec/skills/openspec-apply-change
-  content_hash: sha256:02e0e203f76635d6bd382b6500908ab5ab319eac08dd55c1b5892c58278be5f8
+  content_hash: sha256:db257a5123c9552bbc37da1c16bbfd388111d3e11c967d7b734aa05216e08e64
 - kind: project-relative
   target: copilot
   value: .agents/skills/openspec-archive-change
@@ -729,7 +755,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-archive-change
   active_owner: fission-ai/openspec/skills/openspec-archive-change
-  content_hash: sha256:53731ec8352481a6a5173d5fb5d65f11eaf21185a65db69eed01ab095881ed55
+  content_hash: sha256:f640747037f784e5efea61d85e6110339035480944513b50ff92301eb97e08c0
 - kind: project-relative
   target: copilot
   value: .agents/skills/openspec-explore
@@ -756,7 +782,25 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-explore
   active_owner: fission-ai/openspec/skills/openspec-explore
-  content_hash: sha256:e373678f5849044063865dce01d18986cf8bbe876e38bdef84d25bd65c3b5d4a
+  content_hash: sha256:2d80f94adb8c84721520170317a498e189109854d6ca473aed5fb680528dcd46
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-explore/references/create-change.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: sha256:2b94bb3cc25cb5e348fa99f0a1d59a21048deae4d14023d9b1f5f9eb678b2644
+- kind: project-relative
+  target: copilot
+  value: .agents/skills/openspec-explore/references/project-recovery.md
+  runtime: null
+  scope: project
+  owners:
+  - fission-ai/openspec/skills/openspec-explore
+  active_owner: fission-ai/openspec/skills/openspec-explore
+  content_hash: sha256:72dbd6da8398e7bea1166e148b983c2ca851ab8acebb025bf0f998a92f9f8552
 - kind: project-relative
   target: copilot
   value: .agents/skills/openspec-propose
@@ -783,7 +827,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-propose
   active_owner: fission-ai/openspec/skills/openspec-propose
-  content_hash: sha256:87666f864531a9d4d4bbc8c9aebb76e0f474176c8f5ddacd47ece5ac1137db3b
+  content_hash: sha256:b293df391b46cc3f8e2de010d87ba6798e6a63bef90436daf6d4469f7b7e9992
 - kind: project-relative
   target: copilot
   value: .agents/skills/openspec-sync-specs
@@ -810,7 +854,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-sync-specs
   active_owner: fission-ai/openspec/skills/openspec-sync-specs
-  content_hash: sha256:e3dceca6227f6b9f014c6f367ecc2cf6df3a8d85ac3e031b49de06878d88b224
+  content_hash: sha256:282d66a928e6548bb70436e3dee129410a4b4a676a614934da84bda1a054a7e4
 - kind: project-relative
   target: copilot
   value: .agents/skills/openspec-update-change
@@ -837,7 +881,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-update-change
   active_owner: fission-ai/openspec/skills/openspec-update-change
-  content_hash: sha256:80c7e03c79c206ebf3d8190793226b3bdfe035a7ca15014acfed0d9d4e702c60
+  content_hash: sha256:1351cbf78f8662eeab888848a0f210ebddcb0bb3bbf7a94a978b4f93bff9fa6a
 - kind: project-relative
   target: copilot
   value: .agents/skills/openspec-verify-change
@@ -864,7 +908,7 @@ deployments:
   owners:
   - fission-ai/openspec/skills/openspec-verify-change
   active_owner: fission-ai/openspec/skills/openspec-verify-change
-  content_hash: sha256:e92b816d2554e29140d167dd5ffc3f7c3c50d0fcc3743e58d4e6e65c4c00a678
+  content_hash: sha256:dcb3bf9c19835f269e3df8009dc7c57baa9a5652cea5edef4a65c4b2814f086c
 - kind: project-relative
   target: copilot
   value: .github/instructions/english-developer-style.instructions.md
