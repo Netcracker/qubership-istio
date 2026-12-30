@@ -615,7 +615,7 @@ A healthy release carries no traffic on its own. Workloads reach the mesh only a
 # Upgrade
 Install and upgrade procedures are identical.
 
-Gateways, routes, backend Services and individually labeled pods in namespaces without the `istio.io/dataplane-mode: ambient` label drop out of the mesh configuration after the upgrade. Before the upgrade, label these namespaces or add them to `istiod.meshConfig.discoverySelectors`. Your list replaces the default one, so keep both default entries:
+Gateways, routes, Services and individually labeled pods in namespaces without the `istio.io/dataplane-mode: ambient` label drop out of the mesh configuration after the upgrade. This includes Services that only `meshConfig.extensionProviders` or an `EnvoyFilter` refers to. Before the upgrade, label these namespaces or add them to `istiod.meshConfig.discoverySelectors`. Your list replaces the default one, so keep both default entries:
 
 ```yaml
 istiod:
